@@ -1,5 +1,5 @@
 'use strict';
-// Maestro, тестовая версия. Данные хранятся только в браузере (localStorage).
+// Maestro, тестовая версия. Без сервера данные лежат только в браузере (localStorage). С сервером работает cloud.js.
 const KEY = 'maestro-test';
 const ICON = {
   tap: '<path d="M4 10h9a5 5 0 0 1 5 5v1h-4v-1a1 1 0 0 0-1-1H4zM9 10V6M6 5h6M16 19v2"/>',
@@ -134,7 +134,8 @@ const go = h => { if (location.hash === h) render(); else location.hash = h; };
 /* ---------- куски страниц ---------- */
 const hear = k => `<button class="hear" data-a="hear" data-v="${esc(k)}">${ic('ear')}${t('listen')}</button>`;
 const backB = (h = '#/home') => `<a class="btn auto" style="display:inline-flex" href="${h}">${ic('back')}${t('back')}</a>`;
-const exTag = () => `<span class="tag ex">${t('example')}</span>`;
+// Настоящие люди приходят с сервера, остальные помечены словом «Пример»
+const exTag = u => u && u.real ? '' : `<span class="tag ex">${t('example')}</span>`;
 const head = (k, h) => `${h === false ? '' : backB(h)}<div class="qh"><h1>${t(k)}</h1>${hear(t(k))}</div>`;
 const allB = () => `<a class="btn" href="#/all">${ic('all')}${t('all_jobs')}</a>`;
 const catTile = (c, extra = '') => `<button class="tile" data-a="cat" data-v="${c}" ${extra}>${ic(c)}<span>${t('c_' + c)}</span></button>`;
@@ -192,14 +193,24 @@ function openChat(pid, rid) {
   save(); return id;
 }
 
+let leave = () => `<button class="btn" data-a="wipe">${ic('x')}${t('wipe')}</button>`;
 let needAddr = false, catWhere = '', pfOpen = '', pfKind = '', jobsOpen = false, ctype = 'bad';
+
+/* ---------- то, что с сервером работает иначе (замены в cloud.js) ---------- */
+let publish = async list => { const was = S.reqs; S.reqs = [...list, ...was]; if (save()) return true; S.reqs = was; return false; };
+let setReq = async (r, act, who, rev) => { if (act === 'choose') { r.pro = who; r.status = 'chosen'; } else if (act === 'review') { r.review = rev; r.status = 'closed'; } else r.status = act; save(); return true; };
+let answers = r => ['p1', 'p2', 'p3'].map(p => ({ p, d: dist(r.addr, PEOPLE[p]), k: hello(r.cat) })).sort((a, b) => a.d - b.d);
+let orders = () => Object.keys(PEOPLE).filter(k => PEOPLE[k].cat).map(k => ({ ...PEOPLE[k], id: k, k: 'd_' + PEOPLE[k].cat }));
+let amClient = c => c.pid[0] === 'p';
+const ansHtml = r => questions(r).filter(q => r.ans[q.id] != null && r.ans[q.id] !== '').map(q => { const v = r.ans[q.id], o = (q.o || []).find(x => x[0] === v); return `<p><b>${t(q.t)}</b> ${o ? t(o[1]) : v === 'dk' ? t('dk') : esc(v)}</p>`; }).join('');
+const langsOf = u => [u.native, ...(u.fluent || [])].filter(l => LANG_NAMES[l]).map(l => LANG_NAMES[l]).join(', ');
 
 /* ---------- страницы ---------- */
 const P = {
   lang: () => `<h1 style="text-align:center;margin:24px 0">Maestro</h1>${LANGS.map(l => `<button class="btn" lang="${l}" style="min-height:72px;font-size:22px" data-a="lang" data-v="${l}">${LANG_NAMES[l]}</button>`).join('')}`,
   home() {
     const top = `<div class="brand"><span>Maestro</span><a class="btn auto" style="margin:0;font-size:16px" href="#/lang">${ic('lang')}${LANG_NAMES[S.lang]}</a></div>`;
-    const pro = `<a class="btn" href="#/pro">${ic('other')}${t('i_am_pro')}</a><div class="links"><a href="#/how">${t('how')}</a><a href="#/contact">${t('contact')}</a><a href="#/legal">${t('legal')}</a></div>`;
+    const pro = `<a class="btn" href="#/pro">${ic('other')}${t('i_am_pro')}</a><div class="links"><a href="#/how">${t('how')}</a><a href="#/contact">${t('contact')}</a><a href="#/data">${t('data_h')}</a><a href="#/legal">${t('legal')}</a></div>`;
     const h = `<div class="qh"><h1>${t('h1_' + S.look)}</h1>${hear(t('h1_' + S.look))}</div><p class="mut">${t('sub_home')}</p>`;
     const say = `<a class="btn main" href="#/say">${ic('mic')}${t('say_voice')}</a>`;
     if (S.look === '2') return `${top}${h}<button class="bigmic" data-a="saygo">${ic('mic')}<span>${t('h_say')}</span></button>
@@ -248,10 +259,9 @@ const P = {
   reqs: () => `<h1>${t('my_req')}</h1>${S.reqs.length ? S.reqs.map(r => `<a class="plain card" href="#/req/${r.id}"><div class="top"><h2>${title(r)}</h2><span class="tag">${t('s_' + r.status)}</span></div><p class="mut">${r.pb ? t('c_' + r.cat) + ' · ' : ''}${esc(r.addr.city)}${whenTxt(r) ? ' · ' + whenTxt(r) : ''}</p></a>`).join('') : `<p>${t('no_req')}</p>`}<a class="btn main" href="#/home">${ic('plus')}${t('new_req')}</a>`,
   req(id) {
     const r = S.reqs.find(x => x.id === id); if (!r) return P.reqs();
-    const ans = questions(r).filter(q => r.ans[q.id] != null && r.ans[q.id] !== '').map(q => { const v = r.ans[q.id], o = (q.o || []).find(x => x[0] === v); return `<p><b>${t(q.t)}</b> ${o ? t(o[1]) : v === 'dk' ? t('dk') : esc(v)}</p>`; }).join('');
-    const open = r.status === 'open';
-    const people = ['p1', 'p2', 'p3'].map(p => ({ p, d: dist(r.addr, PEOPLE[p]) })).sort((a, b) => a.d - b.d).filter(x => open || x.p === r.pro)
-      .map(({ p, d }) => { const u = PEOPLE[p], v = view({ k: hello(r.cat), lang: u.native }); return `<div class="card"><div class="top"><div><h2><a class="who" href="#/person/${p}">${u.name}</a></h2><span class="mut">${u.city} · ${t('km', { n: d })}</span></div>${exTag()}</div><p class="mut">${t('speaks')}: ${[u.native, ...u.fluent].map(l => LANG_NAMES[l]).join(', ')}</p><p>${esc(v.text)}</p>${v.from ? `<p class="mut">${t('tr_' + v.from)}</p>` : ''}
+    const ans = ansHtml(r), open = r.status === 'open';
+    const people = answers(r).filter(x => open || x.p === r.pro)
+      .map(({ p, d, k, m }) => { const u = PEOPLE[p], v = view(m || { k, lang: u.native }); return `<div class="card"><div class="top"><div><h2><a class="who" href="#/person/${p}">${esc(u.name) || t('pf_noname')}</a></h2><span class="mut">${esc(u.city)}${d == null ? '' : ' · ' + t('km', { n: d })}</span></div>${exTag(u)}</div><p class="mut">${t('speaks')}: ${langsOf(u)}</p><p>${esc(v.text)}</p>${v.from ? `<p class="mut">${t('tr_' + v.from)}</p>` : ''}
         ${r.pro === p ? `<span class="tag">✓ ${t('chosen')}</span>` : ''}${r.status === 'cancel' ? '' : `<div class="row"><button class="btn" data-a="chat" data-v="${p}" data-r="${r.id}">${ic('chat')}${t('write')}</button>${open ? `<button class="btn main" data-a="choose" data-v="${p}" data-r="${r.id}">${ic('ok')}${t('choose')}</button>` : ''}</div>`}</div>`; }).join('');
     const star = n => `<button data-a="star" data-v="${n}" aria-label="${t('stars', { n })}">${ic('star')}</button>`;
     let act = '';
@@ -260,24 +270,24 @@ const P = {
     if (r.status === 'done') act = `<div class="card"><h2>${t('review_h')}</h2><div class="stars">${[1, 2, 3, 4, 5].map(star).join('')}</div><textarea id="review" aria-label="${t('review_ph')}" placeholder="${t('review_ph')}"></textarea><button class="btn main" style="margin-top:12px" data-a="review" data-r="${r.id}">${ic('send')}${t('review_send')}</button></div>`;
     if (r.review) act = `<div class="card"><h2>${t('review_yours')}</h2><p>${t('stars', { n: r.review.n })}</p><p>${esc(r.review.text)}</p></div>`;
     return `${backB('#/reqs')}<div class="top"><h1>${title(r)}</h1><span class="tag">${t('s_' + r.status)}</span></div>${r.pb ? `<p class="mut">${t('c_' + r.cat)}</p>` : ''}<div class="card">${r.text ? `<p class="mut">${t('u_said')}</p><p class="big">«${esc(r.text)}»</p>` : ''}${ans}<p class="mut">${esc(r.addr.label)}${whenTxt(r) ? ' · ' + whenTxt(r) : ''}${r.budget ? ' · ' + esc(r.budget) + ' €' : ''}</p>${r.photos.length ? `<div class="photos">${r.photos.map(p => `<figure><img src="${p}" alt="${t('photos')}"></figure>`).join('')}</div>` : ''}</div>
-      ${people ? `<h2 style="margin:20px 0 12px">${t(open ? 'who' : 's_chosen')}</h2>${people}` : ''}${act}`;
+      ${people ? `<h2 style="margin:20px 0 12px">${t(open ? 'who' : 's_chosen')}</h2>${people}` : open ? `<div class="hint">${t('wait_ans')}</div>` : ''}${act}`;
   },
-  msgs() { const ids = Object.keys(S.chats).reverse(); return `<h1>${t('nav_msg')}</h1>${ids.length ? ids.map(id => { const c = S.chats[id]; return `<a class="plain card" href="#/chat/${id}"><div class="top"><h2>${PEOPLE[c.pid].name}</h2>${exTag()}</div><p class="mut">${esc(view(c.msgs[c.msgs.length - 1], c).text)}</p></a>`; }).join('') : `<p>${t('no_msg')}</p>`}`; },
+  msgs() { const ids = Object.keys(S.chats).reverse(); return `<h1>${t('nav_msg')}</h1>${ids.length ? ids.map(id => { const c = S.chats[id]; return `<a class="plain card" href="#/chat/${id}"><div class="top"><h2>${esc(PEOPLE[c.pid].name) || t('pf_noname')}</h2>${c.fresh ? `<span class="tag new">${t('new_msg')}</span>` : exTag(PEOPLE[c.pid])}</div>${c.r ? `<p class="mut">${title(c.r)}</p>` : ''}<p class="mut">${c.msgs.length ? esc(view(c.msgs[c.msgs.length - 1], c).text) : ''}</p></a>`; }).join('') : `<p>${t('no_msg')}</p>`}`; },
   chat(id) {
     const c = S.chats[id]; if (!c) return P.msgs();
-    const u = PEOPLE[c.pid], q = c.pid[0] === 'p' ? ['p_when', 'p_price', 'p_ok'] : ['ask_' + u.cat, 'p_when2', 'p_price2', 'p_ok'];
-    return `${backB(c.rid ? '#/req/' + c.rid : '#/msgs')}<div class="top"><div><h1><a class="who" href="#/person/${c.pid}">${u.name}</a></h1><p class="mut">${t('native_of')}: ${LANG_NAMES[u.native]}</p></div>${exTag()}</div>
+    const u = PEOPLE[c.pid], q = amClient(c) ? ['p_when', 'p_price', 'p_ok'] : ['ask_' + (c.r ? c.r.cat : u.cat), 'p_when2', 'p_price2', 'p_ok'];
+    return `${backB(c.rid && amClient(c) ? '#/req/' + c.rid : '#/msgs')}<div class="top"><div><h1><a class="who" href="#/person/${c.pid}">${esc(u.name) || t('pf_noname')}</a></h1><p class="mut">${t('native_of')}: ${LANG_NAMES[u.native] || ''}</p></div>${exTag(u)}</div>${c.r ? `<a class="plain card" href="#/${amClient(c) ? 'req' : 'job'}/${c.rid}"><div class="top"><h2>${title(c.r)}</h2><span class="tag">${t('s_' + c.r.status)}</span></div>${c.r.addrTxt ? `<p>${ic('pin')}${esc(c.r.addrTxt)}</p>` : ''}</a>` : ''}
       <button class="btn" role="switch" aria-checked="${c.auto}" data-a="auto" data-v="${id}">${ic('lang')}${t(c.auto ? 'auto_on' : 'auto_off')}</button><p class="mut">${t('chat_note')}</p>
-      <div class="chat" aria-live="polite">${c.msgs.map((m, i) => `<div class="m ${m.my ? 'my' : ''}">${msgHtml(view(m, c), i)}</div>`).join('')}</div>
+      <div class="chat" aria-live="polite">${c.msgs.map((m, i) => `<div class="m ${m.my ? 'my' : ''} ${m.wait ? 'wait' : ''}">${msgHtml(view(m, c), i)}</div>`).join('')}</div>
       <div class="chips">${q.map(k => `<button class="btn" data-a="quick" data-v="${k}">${t(k)}</button>`).join('')}</div>
       <textarea id="msg" aria-label="${t('msg_ph')}" placeholder="${t('msg_ph')}"></textarea><div class="row" style="margin-top:12px">${micB('msg')}<button class="btn main" data-a="sendmsg">${ic('send')}${t('send')}</button></div>`;
   },
   pro() {
     const a = S.pro.addr;
-    const list = Object.keys(PEOPLE).filter(k => PEOPLE[k].cat && (!S.pro.cats.length || S.pro.cats.includes(PEOPLE[k].cat))).map(k => ({ k, d: dist(a, PEOPLE[k]) })).filter(x => S.pro.all || x.d == null || x.d <= S.pro.km).sort((x, y) => (x.d ?? 0) - (y.d ?? 0));
+    const list = orders().filter(u => !S.pro.cats.length || S.pro.cats.includes(u.cat)).map(u => ({ u, d: dist(a, u) })).filter(x => S.pro.all || x.d == null || x.d <= S.pro.km).sort((x, y) => (x.d ?? 0) - (y.d ?? 0));
     const jobs = `<div class="card"><h2>${t('pro_jobs')}</h2><p>${S.pro.cats.length ? S.pro.cats.map(c => t('c_' + c)).join(', ') : t('pro_all')}</p><button class="btn" data-a="jobs" aria-expanded="${jobsOpen}">${ic('all')}${t('choose')}</button>${jobsOpen ? `<div class="opts">${ORDER.map(c => `<button class="opt" data-a="job" data-v="${c}" aria-pressed="${S.pro.cats.includes(c)}">${t('c_' + c)}</button>`).join('')}</div>` : ''}</div>`;
     return `${head('pro_h')}${jobs}<div class="card"><h2>${t('pro_place')}</h2>${addrBox(a, 'pro', t('pro_place'))}${a ? `<div class="opts"><button class="opt" data-a="all" data-v="1" aria-pressed="${S.pro.all}">${t('all_fr')}</button><button class="opt" data-a="all" data-v="" aria-pressed="${!S.pro.all}">${t('my_km')}</button></div>${S.pro.all ? '' : `<div class="field"><label>${t('km_l')}<input type="number" id="km" min="1" inputmode="numeric" value="${S.pro.km}"></label></div>`}` : `<p class="mut">${t('pro_place_need')}</p>`}</div>
-      <div id="prolist">${list.length ? list.map(({ k, d }) => { const u = PEOPLE[k]; return `<div class="card"><div class="top"><div><h2>${title(u)}</h2><span class="mut">${t('c_' + u.cat)} · ${u.city}${d == null ? '' : ' · ' + t('km', { n: d })}</span></div>${exTag()}</div><p class="mut" style="margin-bottom:0">${t('client_said')}</p><div style="margin:4px 0 10px" class="m">${msgHtml(view({ k: 'd_' + u.cat, lang: u.native }), k)}</div><button class="btn main" data-a="chat" data-v="${k}" data-r="">${ic('chat')}${t('answer')}</button></div>`; }).join('') : `<p>${t('none_near')}</p>`}</div>`;
+      <div id="prolist">${list.length ? list.map(({ u, d }) => `<div class="card"><div class="top"><div><h2>${title(u)}</h2><span class="mut">${t('c_' + u.cat)} · ${esc(u.city)}${d == null ? '' : ' · ' + t('km', { n: d })}</span></div>${exTag(u)}</div>${u.k || u.text ? `<p class="mut" style="margin-bottom:0">${t('client_said')}</p><div style="margin:4px 0 10px" class="m">${msgHtml(view({ k: u.k, text: u.text, lang: u.native }), u.id)}</div>` : ''}${u.real ? `<a class="btn main" href="#/job/${u.id}">${ic('list')}${t('see_job')}</a>` : `<button class="btn main" data-a="chat" data-v="${u.id}" data-r="">${ic('chat')}${t('answer')}</button>`}</div>`).join('') : `<p>${t('none_near')}</p>`}</div>`;
   },
   me() {
     const pick = (a, arr, skip) => `<div class="opts">${LANGS.filter(l => !skip || !skip.includes(l)).map(l => `<button class="opt" lang="${l}" data-a="${a}" data-v="${l}" aria-pressed="${arr.includes(l)}">${LANG_NAMES[l]}</button>`).join('')}</div>`;
@@ -288,26 +298,27 @@ const P = {
       ${pfOpen === 'bg' ? `<div class="card"><h2>${t('pf_gal')}</h2><div class="gal">${Object.keys(FONY).filter(k => FONY[k].ready).map(k => `<button data-a="bg" data-v="${k}" aria-pressed="${!(f.bg && f.bg.own) && k === (f.bg && f.bg.key || cityFon(f.addr))}"><img src="${fonUrl(k)}" alt=""><span>${fonName(k)}</span></button>`).join('')}</div><button class="btn" data-a="pfile" data-v="bg">${ic('cam')}${t('pf_own')}</button>${f.bg ? `<button class="btn main" data-a="bgback">${ic('back')}${t('pf_back')}</button>` : ''}</div>` : ''}<section class="q"><h2>${t('me_look')}</h2><div class="opts" style="grid-template-columns:1fr">${['1', '2', '3'].map(v => `<button class="opt" data-a="look" data-v="${v}" aria-pressed="${S.look === v}">${v}. ${t('v' + v)}</button>`).join('')}</div></section>
       <section class="q"><h2>${t('me_site')}</h2>${pick('sitelang', [S.lang])}</section><section class="q"><h2>${t('me_native')}</h2>${pick('native', [S.native])}</section>
       <section class="q"><h2>${t('me_fluent')}</h2>${pick('fluent', S.fluent, [S.native])}</section><section class="q"><h2>${t('me_learn')}</h2>${pick('learning', S.learning, [S.native])}</section>
-      <section class="q"><a class="btn" href="#/how">${ic('ok')}${t('how')}</a><a class="btn" href="#/contact">${ic('chat')}${t('contact')}</a><a class="btn" href="#/legal">${ic('list')}${t('legal')}</a><button class="btn" data-a="wipe">${ic('x')}${t('wipe')}</button></section>`;
+      <section class="q"><a class="btn" href="#/how">${ic('ok')}${t('how')}</a><a class="btn" href="#/contact">${ic('chat')}${t('contact')}</a><a class="btn" href="#/data">${ic('lock')}${t('data_h')}</a><a class="btn" href="#/legal">${ic('list')}${t('legal')}</a>${leave()}</section>`;
   },
-  person(id) { const u = PEOPLE[id]; if (!u) return P.home(); return `<button class="btn auto" data-a="goback" style="display:inline-flex">${ic('back')}${t('back')}</button>${profCard({ name: u.name, addr: u })}<p>${exTag()}</p><p>${t('native_of')}: <b>${LANG_NAMES[u.native]}</b></p>${u.fluent && u.fluent.length ? `<p>${t('speaks')}: <b>${u.fluent.map(l => LANG_NAMES[l]).join(', ')}</b></p>` : ''}`; },
+  person(id) { const u = PEOPLE[id]; if (!u) return P.home(); return `<button class="btn auto" data-a="goback" style="display:inline-flex">${ic('back')}${t('back')}</button>${profCard({ name: u.name, addr: u.city ? u : null, photo: u.photo })}<p>${exTag(u)}</p><p>${t('native_of')}: <b>${LANG_NAMES[u.native] || ''}</b></p>${u.fluent && u.fluent.length ? `<p>${t('speaks')}: <b>${langsOf({ fluent: u.fluent })}</b></p>` : ''}`; },
   contact: () => `${head('contact')}<p>${t('ct_p')}</p><div class="opts">${['bad', 'idea', 'ask', 'good'].map(k => `<button class="opt" data-a="ctype" data-v="${k}" aria-pressed="${ctype === k}">${t('ct_' + k)}</button>`).join('')}</div>
     <div class="field"><textarea id="ctext" aria-label="${t('ct_ph')}" placeholder="${t('ct_ph')}"></textarea></div>${micB('ctext')}<button class="btn main" data-a="csend">${ic('send')}${t('send')}</button>${SITE_MAIL ? `<p class="mut">${t('ct_mail')} <a href="mailto:${esc(SITE_MAIL)}">${esc(SITE_MAIL)}</a></p>` : `<div class="hint">${t('ct_soon')}</div>`}`,
   how: () => `${head('how')}<ol class="steps">${[1, 2, 3, 4].map(n => `<li><span>${t('how' + n)}</span></li>`).join('')}</ol><a class="btn main" href="#/home">${ic('home')}${t('nav_home')}</a>`,
+  data: () => dataPage(),
   legal: () => `${backB()}<h1>${t('legal')}</h1><p>${t('legal_p')}</p><p>${t('legal_d')}</p>${S.lang === 'fr' ? '' : `<hr><p class="mut">${t('legal_fr')}</p><div lang="fr"><p>${t('legal_p', null, 'fr')}</p><p>${t('legal_d', null, 'fr')}</p></div>`}`
 };
-let lastRoute = null;
+let lastRoute = null, gate = r => r, badge = () => '';
 function render() {
   const [, r0, arg] = (location.hash || '#/home').split('/');
-  const r = !S.lang ? 'lang' : P[r0] ? r0 : 'home';
+  const r = !S.lang ? 'lang' : gate(P[r0] ? r0 : 'home');
   const y = scrollY, same = lastRoute === location.hash;
   const act = same && document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : null;
   document.documentElement.lang = S.lang || 'fr';
   document.documentElement.dataset.look = S.look;
   $('#bar').textContent = t('test_bar');
   $('#app').innerHTML = P[r](arg);
-  const cur = { home: 'home', say: 'home', under: 'home', cat: 'home', cart: 'home', new: 'home', room: 'home', all: 'home', reqs: 'reqs', req: 'reqs', msgs: 'msgs', chat: 'msgs', me: 'me', contact: 'me', person: 'msgs' }[r];
-  $('#nav').innerHTML = S.lang ? [['home', 'home', 'nav_home'], ['reqs', 'list', 'nav_req'], ['msgs', 'chat', 'nav_msg'], ['me', 'me', 'nav_me']].map(([h, i, k]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i)}<span>${t(k)}</span></a>`).join('') : '';
+  const cur = { home: 'home', say: 'home', under: 'home', cat: 'home', cart: 'home', new: 'home', room: 'home', all: 'home', reqs: 'reqs', req: 'reqs', msgs: 'msgs', chat: 'msgs', me: 'me', contact: 'me', data: 'me', person: 'msgs', pro: 'home', job: 'home' }[r];
+  $('#nav').innerHTML = S.lang ? [['home', 'home', 'nav_home'], ['reqs', 'list', 'nav_req'], ['msgs', 'chat', 'nav_msg'], ['me', 'me', 'nav_me']].map(([h, i, k]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i)}<span>${t(k)}</span>${badge(h)}</a>`).join('') : '';
   if (same) {
     scrollTo(0, y);
     if (act && act.a) { const b = [...document.querySelectorAll('#app [data-a]')].find(e => e.dataset.a === act.a && e.dataset.q === act.q && e.dataset.v === act.v); if (b) b.focus({ preventScroll: true }); }
@@ -371,12 +382,13 @@ async function shrink(file, max = 800) {
 }
 
 /* ---------- нажатия ---------- */
-function post(id, m) {
+let busy = false;
+let post = (id, m) => {
   const c = S.chats[id]; c.msgs.push({ my: 1, lang: S.lang, ...m }); save(); render();
   const pro = c.pid[0] === 'p';
   const k = String(m.k).startsWith('ask_') ? m.k.replace('ask_', 'rep_') : { p_when: 'a_when', p_price: 'a_price', p_when2: 'k_when', p_price2: 'k_price', p_ok: 'a_ok' }[m.k] || (pro ? 'a_free' : 'p_ok');
   setTimeout(() => { if (S.chats[id] !== c) return; c.msgs.push({ k, lang: PEOPLE[c.pid].native }); save(); if (location.hash === '#/chat/' + id) { const v = $('#msg').value; render(); $('#msg').value = v; } }, 1200);
-}
+};
 let stars = 0;
 const req = b => S.reqs.find(r => r.id === b.dataset.r);
 const toggle = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
@@ -393,11 +405,11 @@ const A = {
   saygo: () => listen('say', () => A.saynext()),
   add: v => { if (S.draft && S.draft.repick) return A.pick(v); S.cart = toggle(S.cart, v); save(); render(); },
   cartgo: () => { if (S.cart.length > 1) return go('#/cart'); const k = S.cart[0]; S.draft = newDraft(NAMES[k][0], catWhere ? { where: catWhere } : {}, '', k); S.cart = []; save(); go('#/under'); },
-  puball: () => {
+  puball: async () => {
     const a = S.cartAddr || lastAddr(); if (!a) { const e = $('#adderr'); e.textContent = t('addr_err'); e.scrollIntoView({ block: 'center' }); return; }
-    const was = S.reqs, n = Date.now();
-    S.reqs = [...S.cart.map((k, i) => { const { step, ...r } = newDraft(NAMES[k][0], {}, '', k); return { ...r, addr: a, id: (n + i).toString(36), status: 'open' }; }), ...was];
-    const c = S.cart; S.cart = []; if (!save()) { S.reqs = was; S.cart = c; return; } S.cartAddr = null; save(); go('#/reqs'); toast(t('sent'));
+    if (busy) return; busy = true; const n = Date.now();
+    const ok = await publish(S.cart.map((k, i) => { const { step, ...r } = newDraft(NAMES[k][0], {}, '', k); return { ...r, addr: a, id: (n + i).toString(36), status: 'open' }; })); busy = false;
+    if (!ok) return; S.cart = []; S.cartAddr = null; save(); go('#/reqs'); toast(t('sent'));
   },
   pick: v => { const d = S.draft, o = newDraft(v ? NAMES[v][0] : d.cat, {}, d.text, v); S.draft = { ...o, addr: d.addr, photos: d.photos }; save(); go('#/under'); },
   notit: () => { const d = S.draft; d.opts = namesOf(d.cat).filter(k => k !== d.pb).slice(0, 3); save(); render(); scrollTo(0, 0); },
@@ -422,20 +434,20 @@ const A = {
     if (v === '1' && q && q.num && d.ans[q.id] == null) d.ans[q.id] = 1;
     d.step += Number(v); save(); render(); scrollTo(0, 0);
   },
-  submit: () => {
-    const d = S.draft; if (gasIn(d)) return go('#/gas');
+  submit: async () => {
+    const d = S.draft; if (!d || busy) return; if (gasIn(d)) return go('#/gas');
     if (!d.addr) { needAddr = true; if (location.hash === '#/under') render(); else go('#/under'); return; }
     const known = questions(d).map(q => q.id), set = d.pb ? NAMES[d.pb][1] : {};
     d.ans = Object.fromEntries(Object.entries(d.ans).filter(([k, v]) => (known.includes(k) || k in set) && v !== ''));
     const { step, opts, repick, ...r } = d; r.id = Date.now().toString(36); r.status = 'open';
-    S.reqs.unshift(r); S.draft = null; S.cart = []; if (!save()) { S.reqs.shift(); S.draft = d; return; }
-    go('#/req/' + r.id); toast(t('sent'));
+    busy = true; const ok = await publish([r]); busy = false; if (!ok) return;
+    S.draft = null; S.cart = []; save(); go('#/req/' + r.id); toast(t('sent'));
   },
-  choose: (v, b) => { const r = req(b); r.pro = v; r.status = 'chosen'; save(); render(); },
-  done: (v, b) => { req(b).status = 'done'; stars = 0; save(); render(); },
-  cancel: (v, b) => { req(b).status = 'cancel'; save(); render(); },
+  choose: async (v, b) => { if (await setReq(req(b), 'choose', v)) render(); },
+  done: async (v, b) => { stars = 0; if (await setReq(req(b), 'done')) render(); },
+  cancel: async (v, b) => { if (await setReq(req(b), 'cancel')) render(); },
   star: v => { stars = +v; document.querySelectorAll('.stars button').forEach((e, i) => e.classList.toggle('on', i < stars)); },
-  review: (v, b) => { if (!stars) return toast(t('review_err')); const r = req(b); r.review = { n: stars, text: $('#review').value.trim() }; r.status = 'closed'; stars = 0; save(); render(); },
+  review: async (v, b) => { if (!stars) return toast(t('review_err')); if (await setReq(req(b), 'review', null, { n: stars, text: $('#review').value.trim() })) { stars = 0; render(); } },
   chat: (v, b) => go('#/chat/' + openChat(v, b.dataset.r)),
   auto: v => { S.chats[v].auto = !S.chats[v].auto; save(); render(); },
   orig: v => { const e = document.getElementById('o' + v); e.hidden = !e.hidden; },
@@ -482,4 +494,4 @@ document.addEventListener('change', async e => {
   }
 });
 addEventListener('hashchange', render);
-render();
+// Первый показ страницы делает cloud.js
