@@ -1,96 +1,27 @@
-<!doctype html>
-<html lang="ru">
+<!DOCTYPE html>
+<html lang="fr" data-look="2">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Маэстро</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#fdf6ec;color:#1f2a37;text-align:center}
-main{max-width:520px;margin:auto;padding:12px}
-.test{background:#ffd54f;padding:6px;font-size:14px}
-h1{margin:12px 0 0;color:#c2410c}
-button,textarea,input,select{font:inherit;border-radius:14px;border:2px solid #e5c9a8;padding:12px;background:#fff}
-button{cursor:pointer}
-.lang button{padding:6px 12px}
-.lang .on,.go{background:#c2410c;color:#fff;border-color:#c2410c}
-#mic{width:170px;height:170px;border-radius:50%;font-size:72px;margin:10px;background:#c2410c;border:0;box-shadow:0 8px 24px #c2410c66}
-#mic.rec{background:#b91c1c;animation:p 1s infinite}
-@keyframes p{50%{transform:scale(1.08)}}
-textarea,input,select{width:100%;margin:6px 0}
-.card{background:#fff;border-radius:16px;padding:12px;margin:12px 0;box-shadow:0 2px 10px #0001}
-.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.grid button{font-size:13px;padding:10px 4px}
-.grid b{display:block;font-size:30px}
-[hidden]{display:none}
-footer{font-size:13px;color:#6b7280;margin:20px 0}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#10304E">
+<title>Maestro</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="test" data-t="test"></div>
-<main>
-<div class="lang"></div>
-<h1>Маэстро</h1>
-<h2 data-t="q"></h2>
-<button id="mic" aria-label="microphone">🎤</button>
-<div data-t="hint"></div>
-<textarea id="text" rows="3"></textarea>
-<button class="go" id="find" data-t="find"></button>
-<div class="card" id="res" hidden>
-<div data-t="need"></div>
-<h3 id="who"></h3>
-<button class="go" id="send" data-t="send"></button>
-<button id="more" data-t="more"></button>
-<div id="extra" hidden>
-<input id="place">
-<select id="mat"><option data-t="m1"></option><option data-t="m2"></option></select>
-<input id="when">
-</div>
-<p id="done" data-t="done" hidden></p>
-</div>
-<h3 data-t="sec"></h3>
-<div class="grid"></div>
-<footer><div data-t="admin"></div><div data-t="owner"></div></footer>
-</main>
-<script>
-const L={
-ru:{code:"ru-RU",test:"Пробная версия: заявки никуда не отправляются",q:"Чем вам помочь?",hint:"Нажмите и скажите, что случилось. Или напишите:",ph:"Например: течёт кран на кухне",find:"Найти мастера",need:"Вам нужен:",send:"Отправить сейчас",more:"Добавить уточнения",place:"Город, где нужна работа",m1:"Материал уже куплен",m2:"Материал не куплен",when:"Когда нужно?",done:"Это пробная версия: заявка никому не ушла.",sec:"Разделы",admin:"Связь с администратором: скоро",owner:"Владелец сайта: [ЗАПОЛНИТЬ ДО ОТКРЫТИЯ]",s:["Мелкий ремонт","Стройка","Недвижимость","Кузов и сварка","Здоровье и спорт","Обучение","Праздники","Переводы и документы","Другое"],w:["Сантехник","Электрик","Плиточник","Маляр","Сборщик мебели","Мастер по бассейнам","Мастер на все руки"]},
-fr:{code:"fr-FR",test:"Version d'essai : aucune demande n'est envoyée",q:"Comment vous aider ?",hint:"Appuyez et dites ce qui se passe. Ou écrivez :",ph:"Exemple : le robinet de la cuisine fuit",find:"Trouver un pro",need:"Il vous faut :",send:"Envoyer maintenant",more:"Ajouter des précisions",place:"Ville des travaux",m1:"Matériel déjà acheté",m2:"Matériel non acheté",when:"Pour quand ?",done:"Version d'essai : la demande n'a été envoyée à personne.",sec:"Rubriques",admin:"Contacter l'administrateur : bientôt",owner:"Éditeur du site : [À COMPLÉTER AVANT L'OUVERTURE]",s:["Petits travaux","Construction","Immobilier","Carrosserie et soudure","Santé et sport","Cours","Fêtes","Traductions et papiers","Autre"],w:["Plombier","Électricien","Carreleur","Peintre","Monteur de meubles","Pisciniste","Homme toutes mains"]},
-uk:{code:"uk-UA",test:"Пробна версія: заявки нікуди не надсилаються",q:"Чим вам допомогти?",hint:"Натисніть і скажіть, що сталося. Або напишіть:",ph:"Наприклад: тече кран на кухні",find:"Знайти майстра",need:"Вам потрібен:",send:"Надіслати зараз",more:"Додати уточнення",place:"Місто, де потрібна робота",m1:"Матеріал уже куплений",m2:"Матеріал не куплений",when:"Коли потрібно?",done:"Це пробна версія: заявка нікому не надіслана.",sec:"Розділи",admin:"Зв'язок з адміністратором: скоро",owner:"Власник сайту: [ЗАПОВНИТИ ДО ВІДКРИТТЯ]",s:["Дрібний ремонт","Будівництво","Нерухомість","Кузов і зварювання","Здоров'я і спорт","Навчання","Свята","Переклади і документи","Інше"],w:["Сантехнік","Електрик","Плиточник","Маляр","Збирач меблів","Майстер з басейнів","Майстер на всі руки"]},
-ro:{code:"ro-RO",test:"Versiune de probă: cererile nu se trimit nicăieri",q:"Cu ce vă putem ajuta?",hint:"Apăsați și spuneți ce s-a întâmplat. Sau scrieți:",ph:"Exemplu: curge robinetul din bucătărie",find:"Găsește un meșter",need:"Aveți nevoie de:",send:"Trimite acum",more:"Adaugă detalii",place:"Orașul lucrării",m1:"Materialul este cumpărat",m2:"Materialul nu este cumpărat",when:"Pentru când?",done:"Versiune de probă: cererea nu a fost trimisă nimănui.",sec:"Secțiuni",admin:"Contact administrator: în curând",owner:"Proprietarul site-ului: [DE COMPLETAT ÎNAINTE DE DESCHIDERE]",s:["Reparații mici","Construcții","Imobiliare","Caroserie și sudură","Sănătate și sport","Lecții","Petreceri","Traduceri și acte","Altele"],w:["Instalator","Electrician","Faianțar","Zugrav","Montator de mobilă","Specialist piscine","Meșter bun la toate"]}};
-const RX=[/кран|труб|унитаз|теч|протеч|robinet|fuite|fuit|tuyau|wc|țeav|teav|curge|тече/i,/розетк|свет|провод|электр|світл|електр|prise|lumi[eè]re|[eé]lectri|priz|curent/i,/плитк|кафел|carrel|faian|gresie/i,/покрас|краск|обои|фарб|шпал|peint|zugrav|vopsi/i,/мебел|шкаф|кухню собрать|мебл|meuble|mobil|dulap/i,/бассейн|басейн|piscin/i];
-const ICONS=["🔧","🏗️","🏠","🚗","💪","📚","🎉","📄","➕"];
-const $=s=>document.querySelector(s);
-let lang="ru";
-function show(l){
-lang=l;const t=L[l];document.documentElement.lang=l;
-document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
-$("#text").placeholder=t.ph;$("#place").placeholder=t.place;$("#when").placeholder=t.when;
-$(".grid").replaceChildren(...t.s.map((n,i)=>{const b=document.createElement("button");const ic=document.createElement("b");ic.textContent=ICONS[i];b.append(ic,n);b.onclick=()=>{$("#text").value=n+": ";$("#text").focus();scrollTo(0,0)};return b}));
-document.querySelectorAll(".lang button").forEach(b=>b.className=b.dataset.l===l?"on":"");
-$("#res").hidden=true;
-}
-Object.keys(L).forEach(l=>{const b=document.createElement("button");b.dataset.l=l;b.textContent=l.toUpperCase();b.onclick=()=>show(l);$(".lang").append(b)});
-function find(){
-const v=$("#text").value.trim();if(!v)return $("#text").focus();
-const i=RX.findIndex(r=>r.test(v));
-$("#who").textContent=L[lang].w[i<0?6:i];$("#res").hidden=false;$("#done").hidden=true;$("#extra").hidden=true;
-$("#res").scrollIntoView({behavior:"smooth"});
-}
-$("#find").onclick=find;
-$("#more").onclick=()=>$("#extra").hidden=false;
-$("#send").onclick=()=>$("#done").hidden=false;
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-$("#mic").onclick=()=>{
-if(!SR)return $("#text").focus();
-const r=new SR();r.lang=L[lang].code;
-r.onstart=()=>$("#mic").className="rec";
-r.onend=()=>$("#mic").className="";
-r.onresult=e=>{$("#text").value=e.results[0][0].transcript;find()};
-r.start();
-};
-show("ru");
-</script>
+<div id="bar"></div>
+<main id="app" tabindex="-1"></main>
+<nav id="nav"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="pfile" accept="image/*" hidden>
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="catalog.js"></script>
+<script src="names.js"></script>
+<script src="fony.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
