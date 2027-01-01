@@ -2,6 +2,7 @@
 // Maestro, тестовая версия. Без сервера данные лежат только в браузере (localStorage). С сервером работает cloud.js.
 const KEY = 'maestro-test';
 const ICON = {
+  pen: '<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>',
   tap: '<path d="M4 10h9a5 5 0 0 1 5 5v1h-4v-1a1 1 0 0 0-1-1H4zM9 10V6M6 5h6M16 19v2"/>',
   light: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.8-1 1.500-1 2H9c0-.5-.2-1.200-1-2z"/>',
   shelf: '<path d="M3 9h18M3 18h18M6 9V4h3v5M11 9V5h3v4M15 18v-5h4v5M5 9v3M19 9v1M5 18v3M19 18v3"/>',
@@ -125,6 +126,8 @@ const GAS = /(запах|пахн\S*|воня\S*|утечк\S*|витік|вит
 const guess = s => (GUESS.find(g => g[1].test(s)) || ['other'])[0];
 const lastAddr = () => S.prof.addr || (S.reqs[0] && S.reqs[0].addr) || null;
 const newDraft = (cat, ans, text, pb) => ({ cat, pb: pb || '', ans: { ...(pb ? NAMES[pb][1] : {}), ...ans }, text: text || '', photos: [], addr: lastAddr(), when: '', date: '', step: 0 });
+// Заявка своими словами: вместо «Другое» показываем начало слов
+const named = x => !x.pb && x.cat === 'other' && x.text ? esc(x.text.length > 50 ? x.text.slice(0, 50) + '…' : x.text) : title(x);
 const title = x => t(x.pb && NAMES[x.pb] ? 'n_' + x.pb : 'c_' + x.cat);
 const picOf = x => x.pb && nameIc[x.pb] || x.cat;
 const whenTxt = r => r.when === 'date' ? (r.date ? new Date(r.date + 'T12:00').toLocaleDateString(VOICE[S.lang], { day: 'numeric', month: 'long' }) : '') : r.when ? t(r.when) : '';
@@ -225,10 +228,14 @@ const P = {
   // Сайт показывает, как понял человека: его слова и правильное название
   under() {
     const d = S.draft; if (!d) return P.home();
-    const said = d.text ? `<div class="card"><p class="mut">${t('u_said')}</p><p class="big">«${esc(d.text)}»</p></div>` : '';
+    const own = !d.opts && !d.pb && d.cat === 'other', edit = d.edit || own && !d.text;
+    const said = edit ? `<div class="card"><label for="said" class="mut">${t('u_said')}</label><textarea id="said" data-f="text" placeholder="${t('say_ph')}">${esc(d.text)}</textarea><div class="row said"><button class="btn" data-a="resay">${ic('mic')}${t('u_resay')}</button><button class="btn main" data-a="saidok">${ic('ok')}${t('u_ready')}</button></div></div>`
+      : d.text ? `<div class="card"><p class="mut">${t('u_said')}</p><p class="big">«${esc(d.text)}»</p><div class="row said"><button class="btn" data-a="fixsaid">${ic('pen')}${t('u_fix')}</button><button class="btn" data-a="resay">${ic('mic')}${t('u_resay')}</button></div></div>` : '';
     if (d.opts) return `${backB()}<div class="qh"><h1>${t('u_which')}</h1>${hear([t('u_which'), ...d.opts.map(k => t('n_' + k))].join('. '))}</div>${said}
       <div class="guess">${d.opts.map(k => `<button class="svc" data-a="pick" data-v="${k}">${ic(nameIc[k] || NAMES[k][0])}<span>${t('n_' + k)}</span>${ic('next')}</button>`).join('')}</div>
-      <button class="btn" data-a="pick" data-v="">${ic('x')}${t('u_none')}</button><button class="btn" data-a="repick">${ic('all')}${t('u_cat')}</button>${gasB()}`;
+      <button class="btn main" data-a="own">${ic('send')}${t('u_own')}</button><p class="mut" style="text-align:center">${t('u_own_p')}</p><button class="btn" data-a="repick">${ic('all')}${t('u_cat')}</button>${gasB()}`;
+    if (own) return `${backB()}<div class="qh"><h1>${t('u_own_h')}</h1>${hear(t('u_own_h') + '. ' + d.text)}</div>${said}<p class="mut">${t('u_own_p')}</p>${whereHtml(d)}
+      <button class="btn main" data-a="submit">${ic('send')}${t('u_now')}</button><button class="btn" data-a="more">${ic('plus')}${t('u_more')}</button><button class="btn" data-a="repick">${ic('all')}${t('u_cat')}</button>${gasB()}`;
     return `${backB()}<div class="qh"><h1>${t('u_h')}</h1>${hear(t('u_h') + '. ' + title(d))}</div>${said}
       <div class="card named"><p class="mut">${t('u_name')}</p><div class="nm">${ic(picOf(d))}<div><h2>${title(d)}</h2>${d.pb ? `<span class="mut">${t('c_' + d.cat)}</span>` : ''}</div></div><button class="btn" style="margin-top:12px" data-a="notit">${ic('x')}${t('u_not')}</button></div>
       ${d.text ? `<p class="mut">${t(EXTRA.includes(d.cat) ? 'u_both2' : 'u_both')}</p>` : ''}${whereHtml(d)}
@@ -256,7 +263,7 @@ const P = {
       <div class="bottom"><button class="btn main" data-a="submit">${ic('send')}${t('send')}</button></div>`;
   },
   gas: () => `<div class="card" style="border-color:#B3261E;margin-top:12px"><h1>${t('gas_h')}</h1><p>${t('gas_p')}</p><a class="btn red" style="margin-bottom:12px" href="tel:18">${ic('phone')}${t('call', { n: 18 })}</a><a class="btn red" href="tel:112">${ic('phone')}${t('call', { n: 112 })}</a></div>${backB()}`,
-  reqs: () => `<h1>${t('my_req')}</h1>${S.reqs.length ? S.reqs.map(r => `<a class="plain card" href="#/req/${r.id}"><div class="top"><h2>${title(r)}</h2><span class="tag">${t('s_' + r.status)}</span></div><p class="mut">${r.pb ? t('c_' + r.cat) + ' · ' : ''}${esc(r.addr.city)}${whenTxt(r) ? ' · ' + whenTxt(r) : ''}</p></a>`).join('') : `<p>${t('no_req')}</p>`}<a class="btn main" href="#/home">${ic('plus')}${t('new_req')}</a>`,
+  reqs: () => `<h1>${t('my_req')}</h1>${S.reqs.length ? S.reqs.map(r => `<a class="plain card" href="#/req/${r.id}"><div class="top"><h2>${named(r)}</h2><span class="tag">${t('s_' + r.status)}</span></div><p class="mut">${r.pb ? t('c_' + r.cat) + ' · ' : ''}${esc(r.addr.city)}${whenTxt(r) ? ' · ' + whenTxt(r) : ''}</p></a>`).join('') : `<p>${t('no_req')}</p>`}<a class="btn main" href="#/home">${ic('plus')}${t('new_req')}</a>`,
   req(id) {
     const r = S.reqs.find(x => x.id === id); if (!r) return P.reqs();
     const ans = ansHtml(r), open = r.status === 'open';
@@ -272,11 +279,11 @@ const P = {
     return `${backB('#/reqs')}<div class="top"><h1>${title(r)}</h1><span class="tag">${t('s_' + r.status)}</span></div>${r.pb ? `<p class="mut">${t('c_' + r.cat)}</p>` : ''}<div class="card">${r.text ? `<p class="mut">${t('u_said')}</p><p class="big">«${esc(r.text)}»</p>` : ''}${ans}<p class="mut">${esc(r.addr.label)}${whenTxt(r) ? ' · ' + whenTxt(r) : ''}${r.budget ? ' · ' + esc(r.budget) + ' €' : ''}</p>${r.photos.length ? `<div class="photos">${r.photos.map(p => `<figure><img src="${p}" alt="${t('photos')}"></figure>`).join('')}</div>` : ''}</div>
       ${people ? `<h2 style="margin:20px 0 12px">${t(open ? 'who' : 's_chosen')}</h2>${people}` : open ? `<div class="hint">${t('wait_ans')}</div>` : ''}${act}`;
   },
-  msgs() { const ids = Object.keys(S.chats).reverse(); return `<h1>${t('nav_msg')}</h1>${ids.length ? ids.map(id => { const c = S.chats[id]; return `<a class="plain card" href="#/chat/${id}"><div class="top"><h2>${esc(PEOPLE[c.pid].name) || t('pf_noname')}</h2>${c.fresh ? `<span class="tag new">${t('new_msg')}</span>` : exTag(PEOPLE[c.pid])}</div>${c.r ? `<p class="mut">${title(c.r)}</p>` : ''}<p class="mut">${c.msgs.length ? esc(view(c.msgs[c.msgs.length - 1], c).text) : ''}</p></a>`; }).join('') : `<p>${t('no_msg')}</p>`}`; },
+  msgs() { const ids = Object.keys(S.chats).reverse(); return `<h1>${t('nav_msg')}</h1>${ids.length ? ids.map(id => { const c = S.chats[id]; return `<a class="plain card" href="#/chat/${id}"><div class="top"><h2>${esc(PEOPLE[c.pid].name) || t('pf_noname')}</h2>${c.fresh ? `<span class="tag new">${t('new_msg')}</span>` : exTag(PEOPLE[c.pid])}</div>${c.r ? `<p class="mut">${named(c.r)}</p>` : ''}<p class="mut">${c.msgs.length ? esc(view(c.msgs[c.msgs.length - 1], c).text) : ''}</p></a>`; }).join('') : `<p>${t('no_msg')}</p>`}`; },
   chat(id) {
     const c = S.chats[id]; if (!c) return P.msgs();
     const u = PEOPLE[c.pid], q = amClient(c) ? ['p_when', 'p_price', 'p_ok'] : ['ask_' + (c.r ? c.r.cat : u.cat), 'p_when2', 'p_price2', 'p_ok'];
-    return `${backB(c.rid && amClient(c) ? '#/req/' + c.rid : '#/msgs')}<div class="top"><div><h1><a class="who" href="#/person/${c.pid}">${esc(u.name) || t('pf_noname')}</a></h1><p class="mut">${t('native_of')}: ${LANG_NAMES[u.native] || ''}</p></div>${exTag(u)}</div>${c.r ? `<a class="plain card" href="#/${amClient(c) ? 'req' : 'job'}/${c.rid}"><div class="top"><h2>${title(c.r)}</h2><span class="tag">${t('s_' + c.r.status)}</span></div>${c.r.addrTxt ? `<p>${ic('pin')}${esc(c.r.addrTxt)}</p>` : ''}</a>` : ''}
+    return `${backB(c.rid && amClient(c) ? '#/req/' + c.rid : '#/msgs')}<div class="top"><div><h1><a class="who" href="#/person/${c.pid}">${esc(u.name) || t('pf_noname')}</a></h1><p class="mut">${t('native_of')}: ${LANG_NAMES[u.native] || ''}</p></div>${exTag(u)}</div>${c.r ? `<a class="plain card" href="#/${amClient(c) ? 'req' : 'job'}/${c.rid}"><div class="top"><h2>${named(c.r)}</h2><span class="tag">${t('s_' + c.r.status)}</span></div>${c.r.addrTxt ? `<p>${ic('pin')}${esc(c.r.addrTxt)}</p>` : ''}</a>` : ''}
       <button class="btn" role="switch" aria-checked="${c.auto}" data-a="auto" data-v="${id}">${ic('lang')}${t(c.auto ? 'auto_on' : 'auto_off')}</button><p class="mut">${t('chat_note')}</p>
       <div class="chat" aria-live="polite">${c.msgs.map((m, i) => `<div class="m ${m.my ? 'my' : ''} ${m.wait ? 'wait' : ''}">${msgHtml(view(m, c), i)}</div>`).join('')}</div>
       <div class="chips">${q.map(k => `<button class="btn" data-a="quick" data-v="${k}">${t(k)}</button>`).join('')}</div>
@@ -284,7 +291,7 @@ const P = {
   },
   pro() {
     const a = S.pro.addr;
-    const list = orders().filter(u => !S.pro.cats.length || S.pro.cats.includes(u.cat)).map(u => ({ u, d: dist(a, u) })).filter(x => S.pro.all || x.d == null || x.d <= S.pro.km).sort((x, y) => (x.d ?? 0) - (y.d ?? 0));
+    const list = orders().filter(u => !S.pro.cats.length || S.pro.cats.includes(u.cat) || u.cat === 'other').map(u => ({ u, d: dist(a, u) })).filter(x => S.pro.all || x.d == null || x.d <= S.pro.km).sort((x, y) => (x.d ?? 0) - (y.d ?? 0));
     const jobs = `<div class="card"><h2>${t('pro_jobs')}</h2><p>${S.pro.cats.length ? S.pro.cats.map(c => t('c_' + c)).join(', ') : t('pro_all')}</p><button class="btn" data-a="jobs" aria-expanded="${jobsOpen}">${ic('all')}${t('choose')}</button>${jobsOpen ? `<div class="opts">${ORDER.map(c => `<button class="opt" data-a="job" data-v="${c}" aria-pressed="${S.pro.cats.includes(c)}">${t('c_' + c)}</button>`).join('')}</div>` : ''}</div>`;
     return `${head('pro_h')}${jobs}<div class="card"><h2>${t('pro_place')}</h2>${addrBox(a, 'pro', t('pro_place'))}${a ? `<div class="opts"><button class="opt" data-a="all" data-v="1" aria-pressed="${S.pro.all}">${t('all_fr')}</button><button class="opt" data-a="all" data-v="" aria-pressed="${!S.pro.all}">${t('my_km')}</button></div>${S.pro.all ? '' : `<div class="field"><label>${t('km_l')}<input type="number" id="km" min="1" inputmode="numeric" value="${S.pro.km}"></label></div>`}` : `<p class="mut">${t('pro_place_need')}</p>`}</div>
       <div id="prolist">${list.length ? list.map(({ u, d }) => `<div class="card"><div class="top"><div><h2>${title(u)}</h2><span class="mut">${t('c_' + u.cat)} · ${esc(u.city)}${d == null ? '' : ' · ' + t('km', { n: d })}</span></div>${exTag(u)}</div>${u.k || u.text ? `<p class="mut" style="margin-bottom:0">${t('client_said')}</p><div style="margin:4px 0 10px" class="m">${msgHtml(view({ k: u.k, text: u.text, lang: u.native }), u.id)}</div>` : ''}${u.real ? `<a class="btn main" href="#/job/${u.id}">${ic('list')}${t('see_job')}</a>` : `<button class="btn main" data-a="chat" data-v="${u.id}" data-r="">${ic('chat')}${t('answer')}</button>`}</div>`).join('') : `<p>${t('none_near')}</p>`}</div>`;
@@ -341,12 +348,12 @@ function say(text) {
   if (!('speechSynthesis' in window)) return toast(t('no_voice'));
   speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = VOICE[S.lang]; speechSynthesis.speak(u);
 }
-function listen(id, done) {
+function listen(id, done, fresh) {
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!R) { toast(t('no_mic')); const f = document.getElementById(id); if (f) f.focus(); return; }
   let got = false; const big = on => { const b = $('.bigmic'); if (b) { b.classList.toggle('on', on); b.lastElementChild.textContent = t(on ? 'h_hear' : 'h_say'); } };
   const rec = new R(); rec.lang = VOICE[S.lang];
-  rec.onresult = e => { got = true; const f = document.getElementById(id); if (!f) return; f.value = (f.value + ' ' + e.results[0][0].transcript).trim(); f.dispatchEvent(new Event('input', { bubbles: true })); };
+  rec.onresult = e => { got = true; const f = document.getElementById(id); if (!f) return; f.value = ((fresh ? '' : f.value + ' ') + e.results[0][0].transcript).trim(); f.dispatchEvent(new Event('input', { bubbles: true })); };
   rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') toast(t('no_mic')); };
   rec.onend = () => { big(false); if (got && done) done(); };
   try { rec.start(); big(true); toast(t('speaking')); } catch (e) { toast(t('no_mic')); }
@@ -414,10 +421,20 @@ const A = {
   pick: v => { const d = S.draft, o = newDraft(v ? NAMES[v][0] : d.cat, {}, d.text, v); S.draft = { ...o, addr: d.addr, photos: d.photos }; save(); go('#/under'); },
   notit: () => { const d = S.draft; d.opts = namesOf(d.cat).filter(k => k !== d.pb).slice(0, 3); save(); render(); scrollTo(0, 0); },
   repick: () => { S.draft.repick = true; S.cart = []; save(); go('#/all'); },
-  more: () => { if (gasIn(S.draft)) return go('#/gas'); S.draft.step = 0; save(); go('#/new'); },
+  more: () => { if (gasIn(S.draft)) return go('#/gas'); S.draft.step = S.draft.cat === 'other' && S.draft.text ? 1 : 0; save(); go('#/new'); },
   skip: () => { const q = stepsOf(S.draft)[S.draft.step].q; if (q) delete S.draft.ans[q.id]; else S.draft.when = ''; S.draft.step++; save(); render(); scrollTo(0, 0); },
   mic: v => listen(v),
-  saynext: () => { const s = $('#say').value.trim(); if (!s) return toast(t('say_err')); if (GAS.test(s)) return go('#/gas'); const m = matchNames(s); S.draft = m.length === 1 ? newDraft(NAMES[m[0]][0], {}, s, m[0]) : newDraft(m.length ? NAMES[m[0]][0] : guess(s), {}, s); if (m.length !== 1) S.draft.opts = (m.length ? m : namesOf(S.draft.cat)).slice(0, 3); save(); go('#/under'); },
+  saynext: () => { const s = $('#say').value.trim(); if (!s) return toast(t('say_err')); if (GAS.test(s)) return go('#/gas'); const m = matchNames(s); S.draft = m.length === 1 ? newDraft(NAMES[m[0]][0], {}, s, m[0]) : newDraft(m.length ? NAMES[m[0]][0] : guess(s), {}, s); if (m.length !== 1) { const o = (m.length ? m : namesOf(S.draft.cat)).slice(0, 3); if (o.length) S.draft.opts = o; } save(); go('#/under'); },
+  // Исправить свои слова: после правки название подбирается заново, адрес и фото остаются
+  fixsaid: () => { S.draft.edit = true; save(); render(); const f = $('#said'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); },
+  resay: () => { S.draft.edit = true; save(); render(); listen('said', () => A.saidok(), true); },
+  saidok: () => {
+    const f = $('#said'), s = f ? f.value.trim() : ''; if (!s) { toast(t('say_err')); return f && f.focus(); } if (GAS.test(s)) return go('#/gas');
+    const { addr, photos, when, date } = S.draft, m = matchNames(s), c = m.length ? NAMES[m[0]][0] : guess(s), o = (m.length ? m : namesOf(c)).slice(0, 3);
+    S.draft = { ...newDraft(c, {}, s, m.length === 1 ? m[0] : ''), addr, photos, when, date }; if (m.length !== 1 && o.length) S.draft.opts = o; save(); render(); scrollTo(0, 0);
+  },
+  // Отправить своими словами: раздел «Другое», его видят все мастера
+  own: () => { const { text, addr, photos, when, date } = S.draft; S.draft = { ...newDraft('other', {}, text), addr, photos, when, date }; save(); render(); scrollTo(0, 0); },
   // Ответ сразу ведёт к следующему вопросу, если сайту нечего подсказать
   ans: (v, b) => { const d = S.draft, q = stepsOf(d)[d.step].q; d.ans[b.dataset.q] = v; const stop = q && q.tip && q.tip(d.ans); if (!stop) d.step++; save(); render(); if (!stop) scrollTo(0, 0); },
   num: (v, b) => { const q = b.dataset.q, n = S.draft.ans[q]; S.draft.ans[q] = Math.max(1, Math.min(10, (typeof n === 'number' ? n : 1) + Number(v))); save(); render(); },
@@ -436,10 +453,11 @@ const A = {
   },
   submit: async () => {
     const d = S.draft; if (!d || busy) return; if (gasIn(d)) return go('#/gas');
+    if (d.cat === 'other' && !d.pb && !(d.text || d.ans.what || '').trim()) { toast(t('say_err')); if (location.hash === '#/under') { const f = $('#said'); if (f) f.focus(); } else go('#/under'); return; }
     if (!d.addr) { needAddr = true; if (location.hash === '#/under') render(); else go('#/under'); return; }
     const known = questions(d).map(q => q.id), set = d.pb ? NAMES[d.pb][1] : {};
     d.ans = Object.fromEntries(Object.entries(d.ans).filter(([k, v]) => (known.includes(k) || k in set) && v !== ''));
-    const { step, opts, repick, ...r } = d; r.id = Date.now().toString(36); r.status = 'open';
+    const { step, opts, repick, edit, ...r } = d; r.id = Date.now().toString(36); r.status = 'open';
     busy = true; const ok = await publish([r]); busy = false; if (!ok) return;
     S.draft = null; S.cart = []; save(); go('#/req/' + r.id); toast(t('sent'));
   },

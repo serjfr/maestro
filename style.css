@@ -130,3 +130,4 @@ ol.steps li{counter-increment:s;display:flex;gap:14px;margin-bottom:20px}
 ol.steps li::before{content:counter(s);flex:none;width:44px;height:44px;border-radius:50%;background:var(--sel);color:var(--on-sel);font-weight:800;display:grid;place-items:center}
 @media (min-width:700px){.tiles{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.row.said .btn{padding:10px 8px;gap:6px;font-size:16px}
