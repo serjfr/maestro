@@ -5,6 +5,11 @@ const FONY = {
   nice: { file: 'nice.webp', city: 'Nice', dep: ['06'], near: ['06'], pos: '42%', ready: true },
   paris: { file: 'paris.webp', city: 'Paris', dep: ['75'], near: ['75', '77', '78', '91', '92', '93', '94', '95'], pos: '46%', ready: true },
   'sainte-maxime': { file: 'sainte-maxime.webp', city: 'Sainte-Maxime', dep: ['83'], near: ['83'], pos: '38%', ready: true },
+  marseille: { file: 'marseille.webp', city: 'Marseille', dep: ['13'], near: ['13'], pos: '66%', ready: true },
+  lyon: { file: 'lyon.webp', city: 'Lyon', dep: ['69'], near: ['69'], pos: '27%', ready: true },
+  toulouse: { file: 'toulouse.webp', city: 'Toulouse', dep: ['31'], near: ['31'], pos: '62%', ready: true },
+  bordeaux: { file: 'bordeaux.webp', city: 'Bordeaux', dep: ['33'], near: ['33'], pos: '52%', ready: true },
+  lille: { file: 'lille.webp', city: 'Lille', dep: ['59'], near: ['59', '62'], pos: '58%', ready: true },
   france: { file: 'france.svg', name: 'bg_france', ready: true }
 };
 Object.assign(I, {
@@ -37,7 +42,7 @@ const posOf = k => FONY[k] && FONY[k].pos || '50%';
 const hero = a => { const k = a ? cityFon(a) : 'sainte-maxime'; return `<div class="hero" data-fon="${k}"><img src="${fonUrl(k)}" alt="" style="object-position:${posOf(k)} center"></div>`; };
 // Полоса с городом человека сверху на главной и в ленте мастера. Свой фон из профиля главнее
 const cityTop = (p, inner) => { if (!p.addr) return `<div class="brand">${inner}</div>`; const k = p.bg && p.bg.key || cityFon(p.addr), own = p.bg && p.bg.own; return `<div class="ctop" data-fon="${own ? 'own' : k}"><img src="${own || fonUrl(k)}" alt="" style="object-position:${own ? '50%' : posOf(k)} 60%"><div class="brand">${inner}</div><p>${ic('pin')}${esc(p.addr.city)}</p></div>`; };
-const townPic = a => { const k = cityFon(a); return k === 'france' ? '' : `<img class="tpic" src="${fonUrl(k)}" alt="" style="object-position:${posOf(k)} center">`; };
+const townPic = a => { const k = cityFon(a); return k === 'france' ? '' : `<img class="tpic" src="${fonUrl(k)}" alt="" style="object-position:${posOf(k)} 10%">`; };
 const initials = n => esc((n || '?').trim().slice(0, 1).toUpperCase());
 function profCard(p) {
   const src = p.bg && p.bg.own ? p.bg.own : fonUrl(p.bg && p.bg.key || cityFon(p.addr));
