@@ -1,5 +1,5 @@
 'use strict';
-// Связь с сервером: вход по коду из письма, заявки, ответы и сообщения между телефонами.
+// Связь с сервером: вход по почте и паролю (код из письма один раз, при регистрации), заявки, ответы и сообщения между телефонами.
 // Работает, только если в config.js указаны SB_URL и SB_KEY.
 Object.assign(I, {
   wait_ans: ['Votre demande est envoyée. Les réponses apparaîtront ici.', 'Заявка отправлена. Ответы появятся здесь.', 'Заявку надіслано. Відповіді з’являться тут.', 'Cererea este trimisă. Răspunsurile vor apărea aici.'],
@@ -7,7 +7,14 @@ Object.assign(I, {
   cl_bar: ['Version d’essai pour les amis.', 'Пробная версия для друзей.', 'Пробна версія для друзів.', 'Versiune de probă pentru prieteni.'],
   cl_note: ['Votre message arrive vraiment. Seules les phrases toutes prêtes sont traduites pour l’instant.', 'Сообщение придёт по-настоящему. Пока переводятся только готовые фразы.', 'Повідомлення прийде по-справжньому. Поки перекладаються лише готові фрази.', 'Mesajul ajunge cu adevărat. Deocamdată se traduc doar frazele gata făcute.'],
   j_h: ['Entrez dans Maestro', 'Вход в Maestro', 'Вхід у Maestro', 'Intrați în Maestro'],
-  j_p: ['Nous vous enverrons un code par e-mail. Pas de mot de passe.', 'Мы пришлём код на почту. Пароль не нужен.', 'Ми надішлемо код на пошту. Пароль не потрібен.', 'Vă trimitem un cod pe e-mail. Fără parolă.'],
+  j_p: ['Choisissez un mot de passe. Nous vérifions votre e-mail avec un code, une seule fois. Ensuite, vous entrez avec votre e-mail et votre mot de passe.', 'Придумайте пароль. Почту проверим кодом один раз. Потом входите по почте и паролю.', 'Придумайте пароль. Пошту перевіримо кодом один раз. Потім входьте за поштою та паролем.', 'Alegeți o parolă. Verificăm e-mailul cu un cod, o singură dată. Apoi intrați cu e-mailul și parola.'],
+  n_h: ['Inscription à Maestro', 'Регистрация в Maestro', 'Реєстрація в Maestro', 'Înregistrare în Maestro'], o_p: ['Écrivez votre e-mail et votre mot de passe.', 'Напишите почту и пароль.', 'Напишіть пошту та пароль.', 'Scrieți e-mailul și parola.'],
+  l_h: ['Nouveau mot de passe', 'Новый пароль', 'Новий пароль', 'Parolă nouă'], l_p: ['Choisissez un nouveau mot de passe. Nous enverrons un code par e-mail pour vérifier que c’est bien vous.', 'Придумайте новый пароль. Мы пришлём код на почту, чтобы проверить, что это вы.', 'Придумайте новий пароль. Ми надішлемо код на пошту, щоб перевірити, що це ви.', 'Alegeți o parolă nouă. Vă trimitem un cod pe e-mail ca să verificăm că sunteți dvs.'],
+  j_pass: ['Mot de passe', 'Пароль', 'Пароль', 'Parola'], j_passn: ['Choisissez un mot de passe (6 caractères ou plus)', 'Придумайте пароль (6 знаков или больше)', 'Придумайте пароль (6 знаків або більше)', 'Alegeți o parolă (6 caractere sau mai mult)'],
+  j_show: ['Voir le mot de passe', 'Показать пароль', 'Показати пароль', 'Arată parola'], j_hide: ['Cacher le mot de passe', 'Скрыть пароль', 'Сховати пароль', 'Ascunde parola'],
+  j_reg: ['S’inscrire', 'Зарегистрироваться', 'Зареєструватися', 'Înregistrare'], j_lost: ['Mot de passe oublié ou pas encore créé', 'Забыли пароль или его ещё нет', 'Забули пароль або його ще немає', 'Ați uitat parola sau nu o aveți încă'], j_save: ['Enregistrer le mot de passe', 'Сохранить пароль', 'Зберегти пароль', 'Salvează parola'], c_ok: ['Confirmer', 'Подтвердить', 'Підтвердити', 'Confirmă'],
+  e_short: ['Mot de passe : 6 caractères ou plus.', 'В пароле нужно 6 знаков или больше.', 'У паролі потрібно 6 знаків або більше.', 'Parola: 6 caractere sau mai mult.'], e_weak: ['Ce mot de passe n’a pas été accepté. Choisissez-en un autre.', 'Этот пароль не подошёл. Придумайте другой.', 'Цей пароль не підійшов. Придумайте інший.', 'Această parolă nu a fost acceptată. Alegeți alta.'],
+  e_pass: ['E-mail ou mot de passe incorrect. Pas encore de mot de passe ? Appuyez sur « Mot de passe oublié ».', 'Почта или пароль не подходят. Если пароля ещё нет, нажмите «Забыли пароль».', 'Пошта або пароль не підходять. Якщо пароля ще немає, натисніть «Забули пароль».', 'E-mailul sau parola nu se potrivesc. Nu aveți încă parolă? Apăsați „Ați uitat parola”.'],
   j_name: ['Votre prénom', 'Ваше имя', 'Ваше ім’я', 'Prenumele dvs.'], j_mail: ['Votre e-mail', 'Ваша почта (email)', 'Ваша пошта (email)', 'E-mailul dvs.'],
   j_get: ['Recevoir le code', 'Получить код', 'Отримати код', 'Primește codul'], j_old: ['J’ai déjà un compte', 'У меня уже есть аккаунт', 'У мене вже є акаунт', 'Am deja cont'], j_new: ['Je suis nouveau', 'Я здесь впервые', 'Я тут уперше', 'Sunt nou aici'],
   j_see: ['Les autres voient votre prénom et votre ville. Jamais votre e-mail.', 'Другие видят ваше имя и город. Почту не видит никто.', 'Інші бачать ваше ім’я та місто. Пошту не бачить ніхто.', 'Ceilalți văd prenumele și orașul. E-mailul nu îl vede nimeni.'],
@@ -24,12 +31,12 @@ Object.assign(I, {
   d_title: ['Qui sommes-nous et vos données', 'Кто мы и ваши данные', 'Хто ми та ваші дані', 'Cine suntem și datele dvs.'],
   d_us: ['Qui s’occupe du site', 'Кто ведёт сайт', 'Хто веде сайт', 'Cine se ocupă de site'],
   d_try: ['C’est une version d’essai', 'Это пробная версия', 'Це пробна версія', 'Este o versiune de probă'],
-  d_try_p: ['Le site est gratuit et réservé aux amis et aux testeurs. Il peut y avoir des erreurs ou des pauses. N’écrivez rien de secret : codes, mots de passe, documents.', 'Сайт бесплатный, он для друзей и тех, кто помогает его проверять. Возможны ошибки и перерывы. Не пишите ничего секретного: коды, пароли, документы.', 'Сайт безкоштовний, він для друзів і тих, хто допомагає його перевіряти. Можливі помилки та перерви. Не пишіть нічого секретного: коди, паролі, документи.', 'Site-ul este gratuit și destinat prietenilor și celor care îl testează. Pot apărea erori sau pauze. Nu scrieți nimic secret: coduri, parole, documente.'],
+  d_try_p: ['Le site est gratuit et réservé aux amis et aux testeurs. Il peut y avoir des erreurs ou des pauses. Dans les demandes et les messages, n’écrivez rien de secret : codes, mots de passe, documents.', 'Сайт бесплатный, он для друзей и тех, кто помогает его проверять. Возможны ошибки и перерывы. Не пишите в заявках и сообщениях ничего секретного: коды, пароли, документы.', 'Сайт безкоштовний, він для друзів і тих, хто допомагає його перевіряти. Можливі помилки та перерви. Не пишіть у заявках і повідомленнях нічого секретного: коди, паролі, документи.', 'Site-ul este gratuit și destinat prietenilor și celor care îl testează. Pot apărea erori sau pauze. În cereri și mesaje nu scrieți nimic secret: coduri, parole, documente.'],
   d_why: ['Pourquoi', 'Зачем это нужно', 'Навіщо це потрібно', 'De ce'],
   d_why_l: ['E-mail : pour vous envoyer le code et ouvrir votre compte.|Prénom, ville, langues : pour que les gens sachent à qui ils écrivent.|Demandes et messages : pour les transmettre aux autres téléphones.|Nous ne vendons pas vos données.', 'Почта: чтобы прислать код и открыть ваш аккаунт.|Имя, город, языки: чтобы люди знали, кому пишут.|Заявки и сообщения: чтобы они доходили до других телефонов.|Мы не продаём ваши данные.', 'Пошта: щоб надіслати код і відкрити ваш акаунт.|Ім’я, місто, мови: щоб люди знали, кому пишуть.|Заявки та повідомлення: щоб вони доходили до інших телефонів.|Ми не продаємо ваші дані.', 'E-mailul: pentru a vă trimite codul și a deschide contul.|Prenumele, orașul, limbile: pentru ca oamenii să știe cui scriu.|Cererile și mesajele: pentru a ajunge pe alte telefoane.|Nu vindem datele dvs.'],
   d_ask: ['Vous n’arrivez pas à entrer ? Écrivez-nous depuis l’adresse de votre compte et demandez de le supprimer :', 'Не получается войти? Напишите нам с почты вашего аккаунта и попросите его удалить:', 'Не виходить увійти? Напишіть нам із пошти вашого акаунта й попросіть його видалити:', 'Nu reușiți să intrați? Scrieți-ne de pe adresa contului și cereți ștergerea lui:'],
   d_keep: ['Ce que le site garde', 'Что сохраняет сайт', 'Що зберігає сайт', 'Ce păstrează site-ul'],
-  d_keep_l: ['Votre e-mail et votre prénom.|Votre photo, votre ville, votre adresse et vos langues, si vous les ajoutez.|Vos demandes : texte, photos, adresse.|Vos réponses, messages et avis.', 'Почту и имя.|Фото, город, адрес и языки, если вы их добавили.|Ваши заявки: текст, фото, адрес.|Ваши ответы, сообщения и отзывы.', 'Пошту та ім’я.|Фото, місто, адресу й мови, якщо ви їх додали.|Ваші заявки: текст, фото, адресу.|Ваші відповіді, повідомлення та відгуки.', 'E-mailul și prenumele.|Poza, orașul, adresa și limbile, dacă le-ați adăugat.|Cererile: text, poze, adresă.|Răspunsurile, mesajele și recenziile.'],
+  d_keep_l: ['Votre e-mail et votre prénom.|Votre mot de passe, sous forme chiffrée : personne ne peut le lire.|Votre photo, votre ville, votre adresse et vos langues, si vous les ajoutez.|Vos demandes : texte, photos, adresse.|Vos réponses, messages et avis.', 'Почту и имя.|Пароль в зашифрованном виде: прочитать его не может никто.|Фото, город, адрес и языки, если вы их добавили.|Ваши заявки: текст, фото, адрес.|Ваши ответы, сообщения и отзывы.', 'Пошту та ім’я.|Пароль у зашифрованому вигляді: прочитати його не може ніхто.|Фото, місто, адресу й мови, якщо ви їх додали.|Ваші заявки: текст, фото, адресу.|Ваші відповіді, повідомлення та відгуки.', 'E-mailul și prenumele.|Parola, în formă criptată: nimeni nu o poate citi.|Poza, orașul, adresa și limbile, dacă le-ați adăugat.|Cererile: text, poze, adresă.|Răspunsurile, mesajele și recenziile.'],
   d_who: ['Qui voit quoi', 'Кто что видит', 'Хто що бачить', 'Cine ce vede'],
   d_who_l: ['E-mail : aucun autre utilisateur.|Demande ouverte : toutes les personnes inscrites, avec la ville et le prénom, sans l’adresse exacte.|Adresse exacte : seulement l’artisan que vous choisissez.|Messages : seulement vous et votre interlocuteur.|Le responsable du site d’essai a un accès technique à la base pour réparer les pannes.', 'Почту: никто из других пользователей.|Открытую заявку: все, кто зарегистрировался, с городом и именем, без точного адреса.|Точный адрес: только мастер, которого вы выбрали.|Сообщения: только вы и ваш собеседник.|У владельца пробного сайта есть технический доступ к базе, чтобы чинить поломки.', 'Пошту: ніхто з інших користувачів.|Відкриту заявку: усі, хто зареєструвався, з містом та ім’ям, без точної адреси.|Точну адресу: лише майстер, якого ви обрали.|Повідомлення: лише ви та ваш співрозмовник.|Власник пробного сайту має технічний доступ до бази, щоб лагодити поломки.', 'E-mailul: niciun alt utilizator.|Cererea deschisă: toți cei înscriși, cu orașul și prenumele, fără adresa exactă.|Adresa exactă: doar meșterul ales.|Mesajele: doar dvs. și interlocutorul.|Responsabilul site-ului de probă are acces tehnic la bază pentru reparații.'],
   d_where: ['Où sont les données', 'Где лежат данные', 'Де лежать дані', 'Unde sunt datele'],
@@ -43,11 +50,12 @@ Object.assign(I, {
 const ON = !!(SB_URL && SB_KEY), SKEY = KEY + '-login';
 let Z = null;                       // вход: { a, r, exp, id, mail }
 try { Z = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { /* без хранилища вход не запомнится */ }
-const keep = z => { Z = z; try { z ? localStorage.setItem(SKEY, JSON.stringify(z)) : localStorage.removeItem(SKEY); } catch (e) { /* вход до закрытия страницы */ } };
-const CL = { ids: {}, feed: null, photos: {}, last: 0, rev: '', ready: false, sent: '', step: 'mail', mail: '', name: '', old: false, again: 0, prof: '' };
+const was = v => { try { if (v === 1) localStorage.setItem(SKEY + '-was', '1'); else if (v === 0) localStorage.removeItem(SKEY + '-was'); return !!localStorage.getItem(SKEY + '-was'); } catch (e) { return false; } };
+const keep = z => { Z = z; if (z) was(1); try { z ? localStorage.setItem(SKEY, JSON.stringify(z)) : localStorage.removeItem(SKEY); } catch (e) { /* вход до закрытия страницы */ } };
+const CL = { ids: {}, feed: null, photos: {}, last: 0, rev: '', ready: false, sent: '', step: 'mail', mail: '', name: '', pass: '', got: null, mode: Z || was() ? 'old' : 'new', to: '', again: 0, prof: '' };
 const fromAuth = j => ({ a: j.access_token, r: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000, id: j.user.id, mail: j.user.email });
-async function http(path, body, token) {
-  let r; try { r = await fetch(SB_URL + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) }); } catch (e) { throw { net: 1 }; }
+async function http(path, body, token, method) {
+  let r; try { r = await fetch(SB_URL + path, { method: method || 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) }); } catch (e) { throw { net: 1 }; }
   const s = await r.text(); let j = null; try { j = s ? JSON.parse(s) : null; } catch (e) { /* ответ не JSON */ }
   if (!r.ok) throw { st: r.status, code: j && (j.error_code || j.code), msg: j && (j.msg || j.message) }; return j;
 }
@@ -70,7 +78,7 @@ async function rpc(fn, args) {
   }
 }
 const fail = e => { if (!e || e.out) return false; console.warn('сервер:', e); toast(t(e.net ? 'e_net' : e.code === '54000' ? 'e_often' : 'e_fail')); return false; };
-function drop() { keep(null); const { lang, look } = S; S = Object.assign(fresh(), { lang, look }); Object.keys(PEOPLE).forEach(k => delete PEOPLE[k]); Object.assign(CL, { feed: null, photos: {}, last: 0, rev: '', ready: false, step: 'mail', prof: '' }); save(); render(); }
+function drop() { keep(null); const { lang, look } = S; S = Object.assign(fresh(), { lang, look }); Object.keys(PEOPLE).forEach(k => delete PEOPLE[k]); Object.assign(CL, { feed: null, photos: {}, last: 0, rev: '', ready: false, step: 'mail', mode: was() ? 'old' : 'new', pass: '', got: null, prof: '' }); save(); render(); }
 
 /* ---------- данные с сервера: лишнее и непонятное отбрасываем ---------- */
 const okK = k => { const a = [].concat(k || []); return a.length && a.every(x => typeof x === 'string' && Object.hasOwn(I, x)) ? a : null; };
@@ -107,7 +115,7 @@ async function loadMe() {
   if (!S.native) S.native = S.lang; CL.prof = m.native || m.name ? JSON.stringify(profNow()) : ''; save();
 }
 let profT;
-const saveMe = async () => { const s = JSON.stringify(profNow()); if (!Z || !CL.ready || s === CL.prof) return; try { await rpc('m_me', { d: JSON.parse(s) }); CL.prof = s; } catch (e) { fail(e); } };
+const saveMe = async () => { const s = JSON.stringify(profNow()); if (!Z || !CL.ready || !S.prof.name || s === CL.prof) return; /* без имени не сохраняем: вторая вкладка стёрла бы имя */ try { await rpc('m_me', { d: JSON.parse(s) }); CL.prof = s; } catch (e) { fail(e); } };
 const typing = () => { const e = document.activeElement; return e && /^(INPUT|TEXTAREA)$/.test(e.tagName) && $('#app').contains(e); };
 // Обновить страницу и не потерять то, что человек сейчас пишет
 function soft() {
@@ -167,11 +175,14 @@ if (ON) {
     loading: () => `<p style="text-align:center;margin-top:60px">${t('load')}</p>`,
     join() {
       const top = `<div class="brand"><span>Maestro</span><a class="btn auto" style="margin:0;font-size:16px" href="#/lang">${ic('lang')}${LANG_NAMES[S.lang]}</a></div>`, foot = `<div class="links"><a href="#/how">${t('how')}</a><a href="#/legal">${t('legal')}</a></div>`;
+      const pass = k => `<div class="field"><label><b>${t(k)}</b><input type="password" id="jpass" maxlength="72" autocomplete="${k === 'j_pass' ? 'current' : 'new'}-password" autocapitalize="none" spellcheck="false" value="${esc(CL.pass)}"></label><button class="btn" data-a="jshow">${ic('eye')}<span>${t('j_show')}</span></button></div>`, warn = '<div class="warn" id="jerr" role="alert"></div>';
+      if (CL.step === 'pass') return `${top}<div class="qh"><h1>${t('l_h')}</h1>${hear(t('l_h'))}</div>${pass('j_passn')}${warn}<button class="btn main" data-a="jsave">${ic('ok')}${t('j_save')}</button>`;
       if (CL.step === 'code') return `${top}<div class="qh"><h1>${t('c_h')}</h1>${hear(t('c_h'))}</div><p>${t('c_sent')} <b>${esc(CL.mail)}</b></p><div class="field"><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" aria-label="${t('c_h')}"></div><div class="warn" id="jerr" role="alert"></div>
-        <button class="btn main" data-a="jcode">${ic('ok')}${t('c_in')}</button><p class="mut">${t('c_spam')}</p>${codeB()}<button class="btn" data-a="jback">${ic('back')}${t('c_other')}</button>`;
-      return `${top}<div class="qh"><h1>${t('j_h')}</h1>${hear(t('j_h') + '. ' + t('j_p'))}</div><p>${t('j_p')}</p>${CL.old ? '' : `<div class="field"><label><b>${t('j_name')}</b><input type="text" id="jname" maxlength="40" autocomplete="given-name" value="${esc(CL.name)}"></label></div>`}
-        <div class="field"><label><b>${t('j_mail')}</b><input type="email" id="jmail" maxlength="200" autocomplete="email" inputmode="email" value="${esc(CL.mail)}"></label></div><div class="warn" id="jerr" role="alert"></div>
-        <button class="btn main" data-a="jget">${ic('send')}${t('j_get')}</button><button class="btn" data-a="jold">${ic('me')}${t(CL.old ? 'j_new' : 'j_old')}</button><p class="mut">${t('j_see')}</p><a class="btn" href="#/data">${ic('lock')}${t('d_title')}</a>${foot}`;
+        <button class="btn main" data-a="jcode">${ic('ok')}${t('c_ok')}</button><p class="mut">${t('c_spam')}</p>${codeB()}<button class="btn" data-a="jback">${ic('back')}${t('c_other')}</button>`;
+      const o = CL.mode === 'old', l = CL.mode === 'lost', h = t(o ? 'j_h' : l ? 'l_h' : 'n_h'), p = t(o ? 'o_p' : l ? 'l_p' : 'j_p');
+      return `${top}<div class="qh"><h1>${h}</h1>${hear(h + '. ' + p)}</div><p>${p}</p>${CL.mode !== 'new' ? '' : `<div class="field"><label><b>${t('j_name')}</b><input type="text" id="jname" maxlength="40" autocomplete="given-name" value="${esc(CL.name)}"></label></div>`}
+        <div class="field"><label><b>${t('j_mail')}</b><input type="email" id="jmail" maxlength="200" autocomplete="username" inputmode="email" value="${esc(CL.mail)}"></label></div>${pass(o ? 'j_pass' : 'j_passn')}${warn}
+        ${o ? `<button class="btn main" data-a="jlogin">${ic('ok')}${t('c_in')}</button><button class="btn" data-a="jmode" data-v="lost">${ic('lock')}${t('j_lost')}</button>` : `<button class="btn main" data-a="jget">${ic('send')}${t(l ? 'j_get' : 'j_reg')}</button>`}<button class="btn" data-a="jmode" data-v="${o ? 'new' : 'old'}">${ic('me')}${t(o ? 'j_new' : 'j_old')}</button>${CL.mode === 'new' ? `<p class="mut">${t('j_see')}</p>` : ''}<a class="btn" href="#/data">${ic('lock')}${t('d_title')}</a>${foot}`;
     },
     name: () => `<h1>${t('j_name')}</h1><div class="field"><input type="text" id="jname" maxlength="40" autocomplete="given-name" aria-label="${t('j_name')}"></div><div class="warn" id="jerr" role="alert"></div><button class="btn main" data-a="jname">${ic('ok')}${t('next')}</button>`,
     job(id) {
@@ -186,22 +197,38 @@ if (ON) {
   const err = k => { const e = $('#jerr'); if (e) e.textContent = k ? t(k) : ''; else if (k) toast(t(k)); };
   const sendCode = async () => {
     if (busy) return false; busy = true;
-    try { await http('/auth/v1/otp', { email: CL.mail, create_user: true }); CL.again = Date.now() + 60000; return true; }
+    try { await http('/auth/v1/otp', { email: CL.mail, create_user: true }); CL.again = Date.now() + 60000; CL.to = CL.mail; return true; }
     catch (e) { console.warn('код:', e); err(e.net ? 'e_net' : e.st === 429 ? 'e_often' : e.code === 'email_address_invalid' || e.code === 'validation_failed' ? 'j_email' : 'e_send'); return false; } finally { busy = false; }
   };
+  const readMail = () => { const m = $('#jmail').value.trim().toLowerCase(); err(''); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) { err('j_email'); $('#jmail').focus(); return false; } CL.mail = m; return true; };
+  const enter = async z => { keep(z); Object.assign(CL, { step: 'mail', pass: '', got: null }); render(); await start(); go(location.hash && location.hash !== '#/lang' ? location.hash : '#/home'); };
+  // Почта подтверждена кодом: сохраняем пароль и только потом впускаем. Не сохранился: человек повторяет на месте, новый код не нужен.
+  const setPass = async () => {
+    if (busy) return; busy = true;
+    try { await http('/auth/v1/user', { password: CL.pass }, CL.got.a, 'PUT'); } catch (e) {
+      if (e.code !== 'same_password') { busy = false; console.warn('пароль:', e); CL.step = e.st === 401 || e.st === 403 ? 'mail' : 'pass'; render(); return err(e.net ? 'e_net' : e.st === 429 ? 'e_often' : e.st === 400 || e.st === 422 ? 'e_weak' : 'e_fail'); }
+    }
+    busy = false; await enter(CL.got);
+  };
   Object.assign(A, {
-    jold: () => { CL.mail = $('#jmail').value.trim(); if ($('#jname')) CL.name = $('#jname').value.trim(); CL.old = !CL.old; render(); },
+    jmode: v => { CL.mail = $('#jmail').value.trim(); if ($('#jname')) CL.name = $('#jname').value.trim(); CL.pass = ''; CL.mode = v; render(); },
+    jshow: (v, b) => { const i = $('#jpass'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.lastElementChild.textContent = t(on ? 'j_hide' : 'j_show'); },
+    jlogin: async () => {
+      if (!readMail()) return; CL.pass = $('#jpass').value; if (!CL.pass) { err('e_pass'); return $('#jpass').focus(); } if (busy) return; busy = true;
+      try { const z = fromAuth(await http('/auth/v1/token?grant_type=password', { email: CL.mail, password: CL.pass })); busy = false; CL.name = ''; await enter(z); } catch (e) { busy = false; console.warn('вход:', e); err(e.net ? 'e_net' : e.st === 429 ? 'e_often' : e.st === 400 ? 'e_pass' : 'e_fail'); }
+    },
     jget: async () => {
-      const n = $('#jname'), m = $('#jmail').value.trim().toLowerCase(); err(''); if (n) { CL.name = n.value.trim(); if (!CL.name) { err('j_ename'); return n.focus(); } } else CL.name = '';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) { err('j_email'); return $('#jmail').focus(); } const same = CL.mail === m && CL.again > Date.now(); CL.mail = m;
+      const n = $('#jname'); err(''); if (n) { CL.name = n.value.trim(); if (!CL.name) { err('j_ename'); return n.focus(); } } else CL.name = '';
+      if (!readMail()) return; const same = CL.mail === CL.to && CL.again > Date.now(); CL.pass = $('#jpass').value; if ([...CL.pass].length < 6) { err('e_short'); return $('#jpass').focus(); }
       if (same || await sendCode()) { CL.step = 'code'; render(); $('#code').focus(); }
     },
+    jsave: async () => { CL.pass = $('#jpass').value; err(''); if ([...CL.pass].length < 6) { err('e_short'); return $('#jpass').focus(); } await setPass(); },
     jagain: async () => { err(''); if (CL.again <= Date.now() && await sendCode()) render(); },
     jback: () => { CL.step = 'mail'; render(); },
     jcode: async () => {
       const c = $('#code').value.replace(/\D/g, ''); err(''); if (c.length < 6) { err('c_bad'); return $('#code').focus(); } if (busy) return; busy = true;
-      try { keep(fromAuth(await http('/auth/v1/verify', { type: 'email', email: CL.mail, token: c }))); } catch (e) { busy = false; return err(e.net ? 'e_net' : e.st === 429 ? 'e_often' : 'c_bad'); }
-      busy = false; CL.step = 'mail'; render(); await start(); go(location.hash && location.hash !== '#/lang' ? location.hash : '#/home');
+      try { CL.got = fromAuth(await http('/auth/v1/verify', { type: 'email', email: CL.mail, token: c })); } catch (e) { busy = false; return err(e.net ? 'e_net' : e.st === 429 ? 'e_often' : 'c_bad'); }
+      busy = false; CL.again = 0; await setPass();
     },
     jname: () => { const v = $('#jname').value.trim(); if (!v) return err('j_ename'); S.prof.name = v; save(); render(); },
     janswer: async v => { const r = (CL.feed || []).find(x => x.id === v), c = Object.keys(S.chats).find(k => S.chats[k].rid === v && !S.chats[k].client); if (c) return go('#/chat/' + c); if (busy || !r) return; busy = true; try { const id = await rpc('m_answer', { i: v, k: ['m_hello'], lang: S.lang }); await loadAll(); CL.feed = null; go('#/chat/' + id); } catch (e) { if (e.code === '22023') { CL.feed = null; toast(t('e_gone')); go('#/pro'); } else fail(e); } finally { busy = false; } },
@@ -209,9 +236,9 @@ if (ON) {
     rdel: async v => { if (confirm(t('r_delq')) && await setReq({ id: v }, 'delete')) go('#/reqs'); },
     out: async () => { await saveMe(); const a = Z && Z.a; if (a) http('/auth/v1/logout?scope=local', {}, a).catch(() => 0); drop(); go('#/home'); },
     dget: async () => { try { const j = await rpc('m_export'), u = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = 'maestro.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); } catch (e) { fail(e); } },
-    dkill: async () => { if (!confirm(t('d_killq'))) return; try { await rpc('m_delete'); try { localStorage.removeItem(SKEY + '-seen'); } catch (e) { /* нечего стирать */ } drop(); go('#/home'); toast(t('d_gone')); } catch (e) { fail(e); } }
+    dkill: async () => { if (!confirm(t('d_killq'))) return; try { await rpc('m_delete'); try { localStorage.removeItem(SKEY + '-seen'); } catch (e) { /* нечего стирать */ } was(0); drop(); go('#/home'); toast(t('d_gone')); } catch (e) { fail(e); } }
   });
-  document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const a = { jmail: 'jget', jname: $('#jmail') ? 'jget' : 'jname', code: 'jcode' }[e.target.id]; if (a) { e.preventDefault(); A[a](); } });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const go1 = CL.step === 'pass' ? 'jsave' : CL.mode === 'old' ? 'jlogin' : 'jget', a = { jmail: go1, jpass: go1, jname: $('#jmail') ? go1 : 'jname', code: 'jcode' }[e.target.id]; if (a) { e.preventDefault(); A[a](); } });
   addEventListener('hashchange', () => { if (!Z) return; marks(); if (location.hash === '#/pro') CL.feed = null; $$nav(); pulse(); if (location.hash.startsWith('#/chat/')) scrollTo(0, document.body.scrollHeight); });
   addEventListener('storage', e => { if (e.key === SKEY) { const z = JSON.parse(e.newValue || 'null'); if (!z || !Z || z.id !== Z.id) location.reload(); else Z = z; } });
   document.addEventListener('visibilitychange', () => { marks(); pulse(); });

@@ -390,6 +390,8 @@ async function shrink(file, max = 800) {
 
 /* ---------- нажатия ---------- */
 let busy = false;
+// Chrome сам переводит страницу и после смены языка продолжает переводить с прежнего («Ваше имя» становилось «туннель купе»). Открываем страницу заново, уже на выбранном языке.
+const retell = () => { if (/\btranslated-(ltr|rtl)\b/.test(document.documentElement.className)) location.reload(); };
 let post = (id, m) => {
   const c = S.chats[id]; c.msgs.push({ my: 1, lang: S.lang, ...m }); save(); render();
   const pro = c.pid[0] === 'p';
@@ -401,8 +403,8 @@ const req = b => S.reqs.find(r => r.id === b.dataset.r);
 const toggle = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 const A = {
   hear: v => say(v),
-  lang: v => { S.lang = v; if (!S.native) S.native = v; save(); go('#/home'); },
-  sitelang: v => { S.lang = v; save(); render(); },
+  lang: v => { S.lang = v; if (!S.native) S.native = v; save(); go('#/home'); retell(); },
+  sitelang: v => { S.lang = v; save(); render(); retell(); },
   native: v => { S.native = v; S.fluent = S.fluent.filter(x => x !== v); S.learning = S.learning.filter(x => x !== v); save(); render(); },
   fluent: v => { S.fluent = toggle(S.fluent, v); S.learning = S.learning.filter(x => x !== v); save(); render(); },
   learning: v => { S.learning = toggle(S.learning, v); S.fluent = S.fluent.filter(x => x !== v); save(); render(); },
