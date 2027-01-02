@@ -22,6 +22,7 @@ const I = {
   h1_3: ['Où est le problème ?', 'Где нужна помощь?', 'Де потрібна допомога?', 'Unde aveți nevoie de ajutor?'],
   sub_home: ['Chacun écrit dans sa langue. Le site traduit.', 'Каждый пишет на своём языке. Сайт переводит сам.', 'Кожен пише своєю мовою. Сайт перекладає сам.', 'Fiecare scrie în limba lui. Site-ul traduce.'],
   say_voice: ['Dire à voix haute', 'Сказать голосом', 'Сказати голосом', 'Spune cu vocea'],
+  i_need: ['J’ai besoin d’aide', 'Мне нужна помощь', 'Мені потрібна допомога', 'Am nevoie de ajutor'],
   i_am_pro: ['Je suis artisan, je cherche du travail', 'Я мастер, ищу работу', 'Я майстер, шукаю роботу', 'Sunt meșter, caut de lucru'],
   how: ['Comment ça marche', 'Как это работает', 'Як це працює', 'Cum funcționează'],
   legal: ['Infos légales', 'Правовая информация', 'Правова інформація', 'Informații legale'],

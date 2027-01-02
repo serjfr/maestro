@@ -25,6 +25,7 @@ p{margin:0 0 14px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:112px;padding:12px 8px;border:2px solid transparent;border-radius:var(--r);background:var(--tile);font-weight:650;line-height:1.2;overflow-wrap:anywhere}
 .tile svg.i{width:44px;height:44px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sides{margin:0 0 16px}.choice{display:flex;align-items:center;gap:14px;width:100%;min-height:124px;padding:16px;margin:14px 0;border:2px solid var(--line);border-radius:var(--r);background:var(--tile);text-align:left;line-height:1.3}.choice svg.i{width:52px;height:52px;color:var(--act)}.choice b{display:block;font-size:22px;line-height:1.2;margin-bottom:4px}.choice span{min-width:0;overflow-wrap:anywhere}
 .opt{min-height:60px;padding:8px 10px;border:2px solid transparent;border-radius:var(--r);background:var(--tile);font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .opt[aria-pressed=true],.opt[aria-checked=true]{background:var(--sel);color:var(--on-sel);border-color:var(--ink)}
 .opt[aria-pressed=true]::before{content:"✓ "}

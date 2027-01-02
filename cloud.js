@@ -6,6 +6,11 @@ Object.assign(I, {
   new_msg: ['Nouveau', 'Новое', 'Нове', 'Nou'], see_job: ['Voir la demande', 'Открыть заявку', 'Відкрити заявку', 'Vezi cererea'],
   cl_bar: ['Version d’essai pour les amis.', 'Пробная версия для друзей.', 'Пробна версія для друзів.', 'Versiune de probă pentru prieteni.'],
   cl_note: ['Votre message arrive vraiment. Seules les phrases toutes prêtes sont traduites pour l’instant.', 'Сообщение придёт по-настоящему. Пока переводятся только готовые фразы.', 'Повідомлення прийде по-справжньому. Поки перекладаються лише готові фрази.', 'Mesajul ajunge cu adevărat. Deocamdată se traduc doar frazele gata făcute.'],
+  w_h: ['Que cherchez-vous ?', 'Что вам нужно?', 'Що вам потрібно?', 'Ce căutați?'],
+  w_help: ['Dites ce qui est cassé ou ce qu’il faut faire. Les artisans vous répondront.', 'Расскажите, что сломалось или что нужно сделать. Мастера вам ответят.', 'Розкажіть, що зламалося або що треба зробити. Майстри вам відповідять.', 'Spuneți ce s-a stricat sau ce trebuie făcut. Meșterii vă vor răspunde.'],
+  w_pro: ['Regardez les demandes et répondez aux clients.', 'Смотрите заявки людей и отвечайте им.', 'Дивіться заявки людей і відповідайте їм.', 'Vedeți cererile oamenilor și răspundeți-le.'],
+  w_both: ['Un seul compte pour tout : un artisan peut aussi demander de l’aide. Vous pouvez changer à tout moment.', 'Аккаунт один на всё: мастер тоже может попросить помощь. Поменять выбор можно в любой момент.', 'Акаунт один на все: майстер теж може попросити допомогу. Змінити вибір можна будь-коли.', 'Un singur cont pentru tot: și un meșter poate cere ajutor. Puteți schimba oricând.'],
+  w_rh: ['Vous vous inscrivez pour trouver de l’aide.', 'Вы регистрируетесь, чтобы найти помощь.', 'Ви реєструєтеся, щоб знайти допомогу.', 'Vă înregistrați ca să găsiți ajutor.'], w_rp: ['Vous vous inscrivez comme artisan.', 'Вы регистрируетесь как мастер.', 'Ви реєструєтеся як майстер.', 'Vă înregistrați ca meșter.'],
   j_h: ['Entrez dans Maestro', 'Вход в Maestro', 'Вхід у Maestro', 'Intrați în Maestro'],
   j_p: ['Choisissez un mot de passe. Nous vérifions votre e-mail avec un code, une seule fois. Ensuite, vous entrez avec votre e-mail et votre mot de passe.', 'Придумайте пароль. Почту проверим кодом один раз. Потом входите по почте и паролю.', 'Придумайте пароль. Пошту перевіримо кодом один раз. Потім входьте за поштою та паролем.', 'Alegeți o parolă. Verificăm e-mailul cu un cod, o singură dată. Apoi intrați cu e-mailul și parola.'],
   n_h: ['Inscription à Maestro', 'Регистрация в Maestro', 'Реєстрація в Maestro', 'Înregistrare în Maestro'], o_p: ['Écrivez votre e-mail et votre mot de passe.', 'Напишите почту и пароль.', 'Напишіть пошту та пароль.', 'Scrieți e-mailul și parola.'],
@@ -52,7 +57,7 @@ let Z = null;                       // вход: { a, r, exp, id, mail }
 try { Z = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { /* без хранилища вход не запомнится */ }
 const was = v => { try { if (v === 1) localStorage.setItem(SKEY + '-was', '1'); else if (v === 0) localStorage.removeItem(SKEY + '-was'); return !!localStorage.getItem(SKEY + '-was'); } catch (e) { return false; } };
 const keep = z => { Z = z; if (z) was(1); try { z ? localStorage.setItem(SKEY, JSON.stringify(z)) : localStorage.removeItem(SKEY); } catch (e) { /* вход до закрытия страницы */ } };
-const CL = { ids: {}, feed: null, photos: {}, last: 0, rev: '', ready: false, sent: '', step: 'mail', mail: '', name: '', pass: '', got: null, mode: Z || was() ? 'old' : 'new', to: '', again: 0, prof: '' };
+const CL = { ids: {}, feed: null, photos: {}, last: 0, rev: '', ready: false, sent: '', step: 'who', role: '', mail: '', name: '', pass: '', got: null, mode: Z || was() ? 'old' : 'new', to: '', again: 0, prof: '' };
 const fromAuth = j => ({ a: j.access_token, r: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000, id: j.user.id, mail: j.user.email });
 async function http(path, body, token, method) {
   let r; try { r = await fetch(SB_URL + path, { method: method || 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) }); } catch (e) { throw { net: 1 }; }
@@ -78,7 +83,7 @@ async function rpc(fn, args) {
   }
 }
 const fail = e => { if (!e || e.out) return false; console.warn('сервер:', e); toast(t(e.net ? 'e_net' : e.code === '54000' ? 'e_often' : 'e_fail')); return false; };
-function drop() { keep(null); const { lang, look } = S; S = Object.assign(fresh(), { lang, look }); Object.keys(PEOPLE).forEach(k => delete PEOPLE[k]); Object.assign(CL, { feed: null, photos: {}, last: 0, rev: '', ready: false, step: 'mail', mode: was() ? 'old' : 'new', pass: '', got: null, prof: '' }); save(); render(); }
+function drop() { keep(null); const { lang, look } = S; S = Object.assign(fresh(), { lang, look }); Object.keys(PEOPLE).forEach(k => delete PEOPLE[k]); Object.assign(CL, { feed: null, photos: {}, last: 0, rev: '', ready: false, step: 'who', role: '', mode: was() ? 'old' : 'new', pass: '', got: null, prof: '' }); save(); render(); }
 
 /* ---------- данные с сервера: лишнее и непонятное отбрасываем ---------- */
 const okK = k => { const a = [].concat(k || []); return a.length && a.every(x => typeof x === 'string' && Object.hasOwn(I, x)) ? a : null; };
@@ -112,7 +117,7 @@ async function loadMe() {
   const m = await rpc('m_me', {});
   if (m.native || m.name) { const x = m.mine || {}; S.native = LANGS.includes(m.native) ? m.native : S.native || S.lang; S.fluent = m.fluent || []; S.learning = x.learning || []; S.prof = { name: m.name, addr: x.addr || null, photo: m.photo || '', bg: x.bg || null }; if (x.pro) S.pro = x.pro; if (x.look) S.look = x.look; }
   if (CL.name && !S.prof.name) S.prof.name = CL.name;
-  if (!S.native) S.native = S.lang; CL.prof = m.native || m.name ? JSON.stringify(profNow()) : ''; save();
+  if (!S.native) S.native = S.lang; CL.prof = m.native || m.name ? JSON.stringify(profNow()) : ''; if (CL.role) S.pro.on = CL.role === 'pro'; save();
 }
 let profT;
 const saveMe = async () => { const s = JSON.stringify(profNow()); if (!Z || !CL.ready || !S.prof.name || s === CL.prof) return; /* без имени не сохраняем: вторая вкладка стёрла бы имя */ try { await rpc('m_me', { d: JSON.parse(s) }); CL.prof = s; } catch (e) { fail(e); } };
@@ -175,12 +180,14 @@ if (ON) {
     loading: () => `<p style="text-align:center;margin-top:60px">${t('load')}</p>`,
     join() {
       const top = `<div class="brand"><span>Maestro</span><a class="btn auto" style="margin:0;font-size:16px" href="#/lang">${ic('lang')}${LANG_NAMES[S.lang]}</a></div>`, foot = `<div class="links"><a href="#/how">${t('how')}</a><a href="#/legal">${t('legal')}</a></div>`;
+      const choice = (v, i, h, p) => `<button class="choice" data-a="jwho" data-v="${v}">${ic(i)}<span><b>${t(h)}</b>${t(p)}</span></button>`;
+      if (CL.step === 'who') return `${top}<div class="qh"><h1>${t('w_h')}</h1>${hear([t('w_h'), t('i_need'), t('i_am_pro'), t('w_both')].join('. '))}</div>${choice('help', 'chat', 'i_need', 'w_help')}${choice('pro', 'other', 'i_am_pro', 'w_pro')}<p class="mut">${t('w_both')}</p><button class="btn" data-a="jwho" data-v="">${ic('me')}${t('j_old')}</button><a class="btn" href="#/data">${ic('lock')}${t('d_title')}</a>${foot}`;
       const pass = k => `<div class="field"><label><b>${t(k)}</b><input type="password" id="jpass" maxlength="72" autocomplete="${k === 'j_pass' ? 'current' : 'new'}-password" autocapitalize="none" spellcheck="false" value="${esc(CL.pass)}"></label><button class="btn" data-a="jshow">${ic('eye')}<span>${t('j_show')}</span></button></div>`, warn = '<div class="warn" id="jerr" role="alert"></div>';
       if (CL.step === 'pass') return `${top}<div class="qh"><h1>${t('l_h')}</h1>${hear(t('l_h'))}</div>${pass('j_passn')}${warn}<button class="btn main" data-a="jsave">${ic('ok')}${t('j_save')}</button>`;
       if (CL.step === 'code') return `${top}<div class="qh"><h1>${t('c_h')}</h1>${hear(t('c_h'))}</div><p>${t('c_sent')} <b>${esc(CL.mail)}</b></p><div class="field"><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" aria-label="${t('c_h')}"></div><div class="warn" id="jerr" role="alert"></div>
         <button class="btn main" data-a="jcode">${ic('ok')}${t('c_ok')}</button><p class="mut">${t('c_spam')}</p>${codeB()}<button class="btn" data-a="jback">${ic('back')}${t('c_other')}</button>`;
       const o = CL.mode === 'old', l = CL.mode === 'lost', h = t(o ? 'j_h' : l ? 'l_h' : 'n_h'), p = t(o ? 'o_p' : l ? 'l_p' : 'j_p');
-      return `${top}<div class="qh"><h1>${h}</h1>${hear(h + '. ' + p)}</div><p>${p}</p>${CL.mode !== 'new' ? '' : `<div class="field"><label><b>${t('j_name')}</b><input type="text" id="jname" maxlength="40" autocomplete="given-name" value="${esc(CL.name)}"></label></div>`}
+      return `${top}<button class="btn auto" data-a="jfirst" style="display:inline-flex">${ic('back')}${t('back')}</button><div class="qh"><h1>${h}</h1>${hear(h + '. ' + p)}</div>${CL.mode === 'new' && CL.role ? `<p><b>${t(CL.role === 'pro' ? 'w_rp' : 'w_rh')}</b></p>` : ''}<p>${p}</p>${CL.mode !== 'new' ? '' : `<div class="field"><label><b>${t('j_name')}</b><input type="text" id="jname" maxlength="40" autocomplete="given-name" value="${esc(CL.name)}"></label></div>`}
         <div class="field"><label><b>${t('j_mail')}</b><input type="email" id="jmail" maxlength="200" autocomplete="username" inputmode="email" value="${esc(CL.mail)}"></label></div>${pass(o ? 'j_pass' : 'j_passn')}${warn}
         ${o ? `<button class="btn main" data-a="jlogin">${ic('ok')}${t('c_in')}</button><button class="btn" data-a="jmode" data-v="lost">${ic('lock')}${t('j_lost')}</button>` : `<button class="btn main" data-a="jget">${ic('send')}${t(l ? 'j_get' : 'j_reg')}</button>`}<button class="btn" data-a="jmode" data-v="${o ? 'new' : 'old'}">${ic('me')}${t(o ? 'j_new' : 'j_old')}</button>${CL.mode === 'new' ? `<p class="mut">${t('j_see')}</p>` : ''}<a class="btn" href="#/data">${ic('lock')}${t('d_title')}</a>${foot}`;
     },
@@ -201,7 +208,7 @@ if (ON) {
     catch (e) { console.warn('код:', e); err(e.net ? 'e_net' : e.st === 429 ? 'e_often' : e.code === 'email_address_invalid' || e.code === 'validation_failed' ? 'j_email' : 'e_send'); return false; } finally { busy = false; }
   };
   const readMail = () => { const m = $('#jmail').value.trim().toLowerCase(); err(''); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) { err('j_email'); $('#jmail').focus(); return false; } CL.mail = m; return true; };
-  const enter = async z => { keep(z); Object.assign(CL, { step: 'mail', pass: '', got: null }); render(); await start(); go(location.hash && location.hash !== '#/lang' ? location.hash : '#/home'); };
+  const enter = async z => { keep(z); Object.assign(CL, { step: 'who', pass: '', got: null }); render(); await start(); const h = location.hash, r = CL.role; CL.role = ''; jobsOpen = S.pro.on && !S.pro.cats.length; go(r || !h || ['#/lang', '#/home'].includes(h) ? S.pro.on ? '#/pro' : '#/home' : h); render(); };
   // Почта подтверждена кодом: сохраняем пароль и только потом впускаем. Не сохранился: человек повторяет на месте, новый код не нужен.
   const setPass = async () => {
     if (busy) return; busy = true;
@@ -211,6 +218,8 @@ if (ON) {
     busy = false; await enter(CL.got);
   };
   Object.assign(A, {
+    jwho: v => { CL.role = v; CL.mode = !v || was() ? 'old' : 'new'; CL.step = 'mail'; render(); scrollTo(0, 0); },
+    jfirst: () => { CL.step = 'who'; CL.pass = ''; render(); },
     jmode: v => { CL.mail = $('#jmail').value.trim(); if ($('#jname')) CL.name = $('#jname').value.trim(); CL.pass = ''; CL.mode = v; render(); },
     jshow: (v, b) => { const i = $('#jpass'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.lastElementChild.textContent = t(on ? 'j_hide' : 'j_show'); },
     jlogin: async () => {
@@ -245,4 +254,4 @@ if (ON) {
   setInterval(pulse, 4000);
   setInterval(() => { const b = $('#again'); if (!b) return; const s = Math.ceil((CL.again - Date.now()) / 1000); b.disabled = s > 0; b.lastElementChild.textContent = s > 0 ? t('c_wait', { n: s }) : t('c_again'); }, 1000);
 }
-render(); if (ON && Z) start();
+render(); if (ON && Z) start().then(() => { if (Z && !location.hash && S.pro.on) go('#/pro'); });

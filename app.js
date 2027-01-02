@@ -108,6 +108,9 @@ try {
   if (old.v !== 2) Object.assign(old, { v: 2, look: '2', draft: null });
   S = Object.assign(fresh(), old);
 } catch (e) { /* хранилище закрыто: работаем без него */ }
+if (!S.lang) { const l = new URLSearchParams(location.search).get('l'); if (LANGS.includes(l)) S.lang = S.native = l; }
+const BORN = S.lang; // язык, с которым страница открылась
+document.documentElement.lang = BORN;
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast(t('storage_err')); return false; } }
 
@@ -209,11 +212,13 @@ const ansHtml = r => questions(r).filter(q => r.ans[q.id] != null && r.ans[q.id]
 const langsOf = u => [u.native, ...(u.fluent || [])].filter(l => LANG_NAMES[l]).map(l => LANG_NAMES[l]).join(', ');
 
 /* ---------- страницы ---------- */
+// Один аккаунт на всё: человек просит помощь или ищет работу. Выбор помним (S.pro.on), поменять можно в любой момент.
+const sides = v => `<div class="opts sides"><button class="opt" data-a="side" data-v="help" aria-pressed="${v === 'help'}">${t('i_need')}</button><button class="opt" data-a="side" data-v="pro" aria-pressed="${v === 'pro'}">${t('i_am_pro')}</button></div>`;
 const P = {
   lang: () => `<h1 style="text-align:center;margin:24px 0">Maestro</h1>${LANGS.map(l => `<button class="btn" lang="${l}" style="min-height:72px;font-size:22px" data-a="lang" data-v="${l}">${LANG_NAMES[l]}</button>`).join('')}`,
   home() {
-    const top = `<div class="brand"><span>Maestro</span><a class="btn auto" style="margin:0;font-size:16px" href="#/lang">${ic('lang')}${LANG_NAMES[S.lang]}</a></div>`;
-    const pro = `<a class="btn" href="#/pro">${ic('other')}${t('i_am_pro')}</a><div class="links"><a href="#/how">${t('how')}</a><a href="#/contact">${t('contact')}</a><a href="#/data">${t('data_h')}</a><a href="#/legal">${t('legal')}</a></div>`;
+    const top = `<div class="brand"><span>Maestro</span><a class="btn auto" style="margin:0;font-size:16px" href="#/lang">${ic('lang')}${LANG_NAMES[S.lang]}</a></div>${sides('help')}`;
+    const pro = `<div class="links"><a href="#/how">${t('how')}</a><a href="#/contact">${t('contact')}</a><a href="#/data">${t('data_h')}</a><a href="#/legal">${t('legal')}</a></div>`;
     const h = `<div class="qh"><h1>${t('h1_' + S.look)}</h1>${hear(t('h1_' + S.look))}</div><p class="mut">${t('sub_home')}</p>`;
     const say = `<a class="btn main" href="#/say">${ic('mic')}${t('say_voice')}</a>`;
     if (S.look === '2') return `${top}${h}<button class="bigmic" data-a="saygo">${ic('mic')}<span>${t('h_say')}</span></button>
@@ -293,7 +298,7 @@ const P = {
     const a = S.pro.addr;
     const list = orders().filter(u => !S.pro.cats.length || S.pro.cats.includes(u.cat) || u.cat === 'other').map(u => ({ u, d: dist(a, u) })).filter(x => S.pro.all || x.d == null || x.d <= S.pro.km).sort((x, y) => (x.d ?? 0) - (y.d ?? 0));
     const jobs = `<div class="card"><h2>${t('pro_jobs')}</h2><p>${S.pro.cats.length ? S.pro.cats.map(c => t('c_' + c)).join(', ') : t('pro_all')}</p><button class="btn" data-a="jobs" aria-expanded="${jobsOpen}">${ic('all')}${t('choose')}</button>${jobsOpen ? `<div class="opts">${ORDER.map(c => `<button class="opt" data-a="job" data-v="${c}" aria-pressed="${S.pro.cats.includes(c)}">${t('c_' + c)}</button>`).join('')}</div>` : ''}</div>`;
-    return `${head('pro_h')}${jobs}<div class="card"><h2>${t('pro_place')}</h2>${addrBox(a, 'pro', t('pro_place'))}${a ? `<div class="opts"><button class="opt" data-a="all" data-v="1" aria-pressed="${S.pro.all}">${t('all_fr')}</button><button class="opt" data-a="all" data-v="" aria-pressed="${!S.pro.all}">${t('my_km')}</button></div>${S.pro.all ? '' : `<div class="field"><label>${t('km_l')}<input type="number" id="km" min="1" inputmode="numeric" value="${S.pro.km}"></label></div>`}` : `<p class="mut">${t('pro_place_need')}</p>`}</div>
+    return `${sides('pro')}<div class="qh"><h1>${t('pro_h')}</h1>${hear(t('pro_h'))}</div>${jobs}<div class="card"><h2>${t('pro_place')}</h2>${addrBox(a, 'pro', t('pro_place'))}${a ? `<div class="opts"><button class="opt" data-a="all" data-v="1" aria-pressed="${S.pro.all}">${t('all_fr')}</button><button class="opt" data-a="all" data-v="" aria-pressed="${!S.pro.all}">${t('my_km')}</button></div>${S.pro.all ? '' : `<div class="field"><label>${t('km_l')}<input type="number" id="km" min="1" inputmode="numeric" value="${S.pro.km}"></label></div>`}` : `<p class="mut">${t('pro_place_need')}</p>`}</div>
       <div id="prolist">${list.length ? list.map(({ u, d }) => `<div class="card"><div class="top"><div><h2>${title(u)}</h2><span class="mut">${t('c_' + u.cat)} · ${esc(u.city)}${d == null ? '' : ' · ' + t('km', { n: d })}</span></div>${exTag(u)}</div>${u.k || u.text ? `<p class="mut" style="margin-bottom:0">${t('client_said')}</p><div style="margin:4px 0 10px" class="m">${msgHtml(view({ k: u.k, text: u.text, lang: u.native }), u.id)}</div>` : ''}${u.real ? `<a class="btn main" href="#/job/${u.id}">${ic('list')}${t('see_job')}</a>` : `<button class="btn main" data-a="chat" data-v="${u.id}" data-r="">${ic('chat')}${t('answer')}</button>`}</div>`).join('') : `<p>${t('none_near')}</p>`}</div>`;
   },
   me() {
@@ -320,12 +325,12 @@ function render() {
   const r = !S.lang ? 'lang' : gate(P[r0] ? r0 : 'home');
   const y = scrollY, same = lastRoute === location.hash;
   const act = same && document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : null;
-  document.documentElement.lang = S.lang || 'fr';
+  document.documentElement.lang = S.lang;
   document.documentElement.dataset.look = S.look;
   $('#bar').textContent = t('test_bar');
   $('#app').innerHTML = P[r](arg);
   const cur = { home: 'home', say: 'home', under: 'home', cat: 'home', cart: 'home', new: 'home', room: 'home', all: 'home', reqs: 'reqs', req: 'reqs', msgs: 'msgs', chat: 'msgs', me: 'me', contact: 'me', data: 'me', person: 'msgs', pro: 'home', job: 'home' }[r];
-  $('#nav').innerHTML = S.lang ? [['home', 'home', 'nav_home'], ['reqs', 'list', 'nav_req'], ['msgs', 'chat', 'nav_msg'], ['me', 'me', 'nav_me']].map(([h, i, k]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i)}<span>${t(k)}</span>${badge(h)}</a>`).join('') : '';
+  $('#nav').innerHTML = S.lang ? [['home', 'home', 'nav_home'], ['reqs', 'list', 'nav_req'], ['msgs', 'chat', 'nav_msg'], ['me', 'me', 'nav_me']].map(([h, i, k]) => `<a href="#/${h === 'home' && S.pro.on ? 'pro' : h}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i)}<span>${t(k)}</span>${badge(h)}</a>`).join('') : '';
   if (same) {
     scrollTo(0, y);
     if (act && act.a) { const b = [...document.querySelectorAll('#app [data-a]')].find(e => e.dataset.a === act.a && e.dataset.q === act.q && e.dataset.v === act.v); if (b) b.focus({ preventScroll: true }); }
@@ -390,8 +395,9 @@ async function shrink(file, max = 800) {
 
 /* ---------- нажатия ---------- */
 let busy = false;
-// Chrome сам переводит страницу и после смены языка продолжает переводить с прежнего («Ваше имя» становилось «туннель купе»). Открываем страницу заново, уже на выбранном языке.
-const retell = () => { if (/\btranslated-(ltr|rtl)\b/.test(document.documentElement.className)) location.reload(); };
+// Chrome запоминает язык страницы при открытии и переводит с него, даже если человек потом выбрал другой: русский текст «переводился» с французского («туннель купе»).
+// Поэтому новый язык открывает новую страницу с этим языком в адресе. Переводить её Chrome по-прежнему может.
+const retell = () => { if (S.lang !== BORN) location.replace(location.pathname + '?l=' + S.lang + location.hash); };
 let post = (id, m) => {
   const c = S.chats[id]; c.msgs.push({ my: 1, lang: S.lang, ...m }); save(); render();
   const pro = c.pid[0] === 'p';
@@ -403,6 +409,7 @@ const req = b => S.reqs.find(r => r.id === b.dataset.r);
 const toggle = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 const A = {
   hear: v => say(v),
+  side: v => { S.pro.on = v === 'pro'; save(); go(S.pro.on ? '#/pro' : '#/home'); render(); },
   lang: v => { S.lang = v; if (!S.native) S.native = v; save(); go('#/home'); retell(); },
   sitelang: v => { S.lang = v; save(); render(); retell(); },
   native: v => { S.native = v; S.fluent = S.fluent.filter(x => x !== v); S.learning = S.learning.filter(x => x !== v); save(); render(); },
