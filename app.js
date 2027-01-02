@@ -13,6 +13,7 @@ const ICON = {
   bath: '<path d="M3 12h18v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 12V6a2 2 0 0 1 4 0M7 19v2M17 19v2"/>',
   bed: '<path d="M3 19v-12M3 15h18v4M21 15v-2a3 3 0 0 0-3-3H9v5M6 12h.01"/>',
   sofa: '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v6H3zM6 18v2M18 18v2"/>',
+  aim: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
   home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
   list: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',
   chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
@@ -100,7 +101,7 @@ const PEOPLE = {
   k20: { name: 'Olena', native: 'uk', cat: 'beauty', pb: 'nails', lat: 43.552, lon: 7.017, city: 'Cannes', dep: '06' }
 };
 
-const fresh = () => ({ v: 2, lang: '', look: '2', native: '', fluent: [], learning: [], reqs: [], chats: {}, draft: null, cart: [], cartAddr: null, pro: { addr: null, all: true, km: 30, cats: [] }, prof: { name: '', addr: null, photo: '', bg: null } });
+const fresh = () => ({ v: 2, lang: '', look: '2', native: '', fluent: [], learning: [], reqs: [], chats: {}, draft: null, cart: [], cartAddr: null, pro: { addr: null, all: true, km: 30, cats: [] }, prof: { name: '', addr: null, photo: '', bg: null, kind: '', last: '', tel: '' } });
 let S = fresh();
 try {
   const old = JSON.parse((localStorage.getItem(KEY) || '{}').replace(/"massage"/g, '"well"')); // раздел «Массаж» стал «Здоровье и спорт»
@@ -127,10 +128,12 @@ function dist(a, b) {
 // Запах газа: слова «газон» и «gazon» сюда не попадают
 const GAS = /(запах|пахн\S*|воня\S*|утечк\S*|витік|витоку)\s+(\S+\s+)?газ(а|ом|у)?(?![а-яёіїєґ])|(odeur|sent|fuite|miros|miroase|scurgere)\s+(\S+\s+){0,2}gaz(?![a-zà-ÿ])/i;
 const guess = s => (GUESS.find(g => g[1].test(s)) || ['other'])[0];
-const lastAddr = () => S.prof.addr || (S.reqs[0] && S.reqs[0].addr) || null;
-const newDraft = (cat, ans, text, pb) => ({ cat, pb: pb || '', ans: { ...(pb ? NAMES[pb][1] : {}), ...ans }, text: text || '', photos: [], addr: lastAddr(), when: '', date: '', step: 0 });
+// В профиле только город, точный адрес человек пишет в заявке
+const lastAddr = () => (S.prof.addr && !S.prof.addr.town ? S.prof.addr : null) || (S.reqs[0] && S.reqs[0].addr) || null;
+const newDraft = (cat, ans, text, pb) => ({ cat, pb: pb || '', ans: { ...(pb ? NAMES[pb][1] : {}), ...ans }, text: text || '', photos: [], addr: lastAddr(), when: '', date: '', step: 0, ...(S.to ? { to: S.to.id, toName: S.to.name } : {}) });
 // Заявка своими словами: вместо «Другое» показываем начало слов
 const named = x => !x.pb && x.cat === 'other' && x.text ? esc(x.text.length > 50 ? x.text.slice(0, 50) + '…' : x.text) : title(x);
+const brandTop = () => cityTop(S.prof, `<span>Maestro</span><a class="btn auto" style="margin:0;font-size:16px" href="#/lang">${ic('lang')}${LANG_NAMES[S.lang]}</a>`);
 const title = x => t(x.pb && NAMES[x.pb] ? 'n_' + x.pb : 'c_' + x.cat);
 const picOf = x => x.pb && nameIc[x.pb] || x.cat;
 const whenTxt = r => r.when === 'date' ? (r.date ? new Date(r.date + 'T12:00').toLocaleDateString(VOICE[S.lang], { day: 'numeric', month: 'long' }) : '') : r.when ? t(r.when) : '';
@@ -162,7 +165,6 @@ function qHtml(q, d) {
   const tip = q.tip && q.tip(d.ans);
   return `<section class="q"><div class="qh"><h2>${t(q.t)}</h2>${hear(t(q.t))}</div>${b}${tip ? `<div class="${tip[0]}" role="alert">${t(tip[1])}</div>` : ''}</section>`;
 }
-const micB = target => `<button class="btn" data-a="mic" data-v="${target}">${ic('mic')}${t('speak')}</button>`;
 const detailsHtml = d => `<section class="q"><div class="qh"><h2>${t('ph_h')}</h2>${hear(t('ph_h'))}</div><p class="mut">${t('photos')}</p><div class="photos">${d.photos.map((p, i) => `<figure><img src="${p}" alt="${t('photos')} ${i + 1}"><button data-a="delphoto" data-v="${i}">${t('del_photo')}</button></figure>`).join('')}</div>
   ${d.photos.length < 5 ? `<button class="btn" data-a="photo">${ic('cam')}${t('add_photo')}</button>` : ''}
   <h2>${t('details')}</h2><div class="field"><textarea id="text" data-f="text" aria-label="${t('details')}" placeholder="${t('details_ph')}">${esc(d.text)}</textarea></div>${micB('text')}</section>`;
@@ -172,9 +174,10 @@ const tilesB = () => `<div class="tiles">${ORDER.filter(c => !EXTRA.includes(c))
 const stepsOf = d => [...questions(d).map(q => ({ q, h: () => qHtml(q, d) })), ...(d.cat === 'sale' ? [] : [{ h: () => whenHtml(d) }]), { h: () => detailsHtml(d) }];
 const svc = k => { const on = S.cart.includes(k); return `<button class="svc" data-a="add" data-v="${k}" aria-pressed="${on}">${ic(nameIc[k] || NAMES[k][0])}<span>${t('n_' + k)}</span><b>${ic(on ? 'ok' : 'plus')}${t(on ? 'added' : 'add')}</b></button>`; };
 const gasB = () => `<button class="btn" data-a="gas">${ic('gas')}${t('gas_btn')}</button>`;
-const addrBox = (a, kind, label) => `<div class="field"><input type="text" id="addr" data-kind="${kind}" autocomplete="off" aria-label="${label}" placeholder="${t('addr_ph')}" value="${esc(a ? a.label : '')}"></div>
-  <div id="sugg"></div>${a ? `<div class="picked">${ic('ok')}<span>${esc(a.label)}</span></div>` : ''}
-  <button class="btn" style="margin-top:12px" data-a="geo" data-v="${kind}">${ic('pin')}${t('addr_where')}</button>`;
+const addrBox = (a, kind, label, town) => `<div class="field"><input type="text" id="addr" data-kind="${kind}" ${town ? 'data-town="1"' : ''} autocomplete="off" aria-label="${label}" placeholder="${t(town ? 'tw_ph' : 'addr_ph')}" value="${esc(a ? a.label : '')}"></div>
+  <div id="sugg"></div>${a ? `<div class="picked">${ic('ok')}<span>${esc(a.label)}</span></div>${town ? townPic(a) : ''}` : ''}
+  <button class="btn" style="margin-top:12px" data-a="geo" data-v="${kind}" ${town ? 'data-town="1"' : ''}>${ic('aim')}${t(town ? 'tw_geo' : 'addr_where')}</button>`;
+const townBox = (a, kind, label) => addrBox(a, kind, label, 1);
 const whereHtml = d => `<section class="q"><div class="qh"><h2>${t('addr_h')}</h2>${hear(t('addr_h'))}</div>${addrBox(d.addr, 'draft', t('addr_h'))}
   <p class="mut">${t('addr_note')}</p><div class="warn" id="adderr" role="alert"></div></section>`;
 const whenHtml = d => `<section class="q"><div class="qh"><h2>${t('when')}</h2>${hear(t('when'))}</div><div class="opts">${[['today', 'urgent'], ['week', 'clock'], ['month', 'cal'], ['date', 'pin']].map(([w, i]) => `<button class="opt pic" data-a="when" data-v="${w}" aria-pressed="${d.when === w}">${ic(w === 'date' ? 'cal' : i)}<span>${t(w)}</span></button>`).join('')}</div>
@@ -185,11 +188,12 @@ const tk = (k, lang) => [].concat(k).map(x => t(x, null, lang)).join(' ');
 /* ---------- автоперевод, правило из раздела 7 инструкции ---------- */
 function view(m, chat) {
   const auto = !chat || chat.auto, known = [S.native, ...S.fluent];
-  if (m.my || !m.k || !auto || known.includes(m.lang)) return { text: m.k ? tk(m.k, m.lang) : m.text };
-  return { text: tk(m.k, S.native), from: m.lang, orig: tk(m.k, m.lang), learn: S.learning.includes(m.lang) };
+  if (m.k) return m.my || !auto || known.includes(m.lang) ? { text: tk(m.k, m.lang) } : { text: tk(m.k, S.native), from: m.lang, orig: tk(m.k, m.lang), learn: S.learning.includes(m.lang) };
+  const from = m.my || !auto || !m.text ? '' : textLang(m.text, m.lang); if (!from || known.includes(from) || !S.native) return { text: m.text };
+  const x = autoTr(m.text, from, S.native); return x.text ? { text: x.text, from, orig: m.text, learn: S.learning.includes(from) } : { text: m.text, st: x.st };
 }
 function msgHtml(v, id) {
-  if (!v.from) return `<div>${esc(v.text)}</div>`;
+  if (!v.from) return `<div>${esc(v.text)}</div>${v.st === 'load' ? `<small class="xst">${t('x_load')}</small>` : v.st === 'no' ? `<small class="xst">${t('x_no')}</small>` : ''}`;
   return `<div>${esc(v.text)}</div><button data-a="orig" data-v="${id}" aria-expanded="${v.learn}">${t('tr_' + v.from)}</button><div class="orig" id="o${id}" lang="${v.from}" ${v.learn ? '' : 'hidden'}>${esc(v.orig)}</div>`;
 }
 const hello = c => ['a_hi', 'ask_' + c];
@@ -203,7 +207,7 @@ let leave = () => `<button class="btn" data-a="wipe">${ic('x')}${t('wipe')}</but
 let needAddr = false, catWhere = '', pfOpen = '', pfKind = '', jobsOpen = false, ctype = 'bad';
 
 /* ---------- то, что с сервером работает иначе (замены в cloud.js) ---------- */
-let publish = async list => { const was = S.reqs; S.reqs = [...list, ...was]; if (save()) return true; S.reqs = was; return false; };
+let publish = async list => { const was = S.reqs; S.reqs = [...list, ...was]; if (save()) { S.to = null; save(); return true; } S.reqs = was; return false; };
 let setReq = async (r, act, who, rev) => { if (act === 'choose') { r.pro = who; r.status = 'chosen'; } else if (act === 'review') { r.review = rev; r.status = 'closed'; } else r.status = act; save(); return true; };
 let answers = r => ['p1', 'p2', 'p3'].map(p => ({ p, d: dist(r.addr, PEOPLE[p]), k: hello(r.cat) })).sort((a, b) => a.d - b.d);
 let orders = () => Object.keys(PEOPLE).filter(k => PEOPLE[k].cat).map(k => ({ ...PEOPLE[k], id: k, k: 'd_' + PEOPLE[k].cat }));
@@ -214,20 +218,21 @@ const langsOf = u => [u.native, ...(u.fluent || [])].filter(l => LANG_NAMES[l]).
 /* ---------- страницы ---------- */
 // Один аккаунт на всё: человек просит помощь или ищет работу. Выбор помним (S.pro.on), поменять можно в любой момент.
 const sides = v => `<div class="opts sides"><button class="opt" data-a="side" data-v="help" aria-pressed="${v === 'help'}">${t('i_need')}</button><button class="opt" data-a="side" data-v="pro" aria-pressed="${v === 'pro'}">${t('i_am_pro')}</button></div>`;
+const KINDS = { part: 'me', auto: 'other', firm: 'home' }; // частное лицо, самозанятый, фирма
 const P = {
-  lang: () => `<h1 style="text-align:center;margin:24px 0">Maestro</h1>${LANGS.map(l => `<button class="btn" lang="${l}" style="min-height:72px;font-size:22px" data-a="lang" data-v="${l}">${LANG_NAMES[l]}</button>`).join('')}`,
+  lang: () => `${hero(S.prof.addr)}<h1 class="logo">Maestro</h1>${LANGS.map(l => `<button class="btn" lang="${l}" style="min-height:72px;font-size:22px" data-a="lang" data-v="${l}">${LANG_NAMES[l]}</button>`).join('')}`,
   home() {
-    const top = `<div class="brand"><span>Maestro</span><a class="btn auto" style="margin:0;font-size:16px" href="#/lang">${ic('lang')}${LANG_NAMES[S.lang]}</a></div>${sides('help')}`;
-    const pro = `<div class="links"><a href="#/how">${t('how')}</a><a href="#/contact">${t('contact')}</a><a href="#/data">${t('data_h')}</a><a href="#/legal">${t('legal')}</a></div>`;
+    const top = `${brandTop()}${sides('help')}${toBar()}`;
+    const pro = `<div class="links"><a href="#/how">${t('how')}</a><a href="#/contact">${t('contact')}</a><a href="#/data">${t('data_h')}</a><a href="#/terms">${t('tr_h')}</a><a href="#/legal">${t('legal')}</a></div>`;
     const h = `<div class="qh"><h1>${t('h1_' + S.look)}</h1>${hear(t('h1_' + S.look))}</div><p class="mut">${t('sub_home')}</p>`;
     const say = `<a class="btn main" href="#/say">${ic('mic')}${t('say_voice')}</a>`;
-    if (S.look === '2') return `${top}${h}<button class="bigmic" data-a="saygo">${ic('mic')}<span>${t('h_say')}</span></button>
+    if (S.look === '2') return `${top}${h}<button class="bigmic" data-a="saygo">${ic('mic')}<span>${t('h_say')}</span></button>${vlB()}
       <label class="or" for="say">${t('h_type')}</label><textarea id="say" class="short" rows="2" placeholder="${t('say_ph')}"></textarea><button class="btn main" style="margin-top:12px" data-a="saynext">${t('next')}${ic('next')}</button>
       <h2 class="or">${t('h_pick')}</h2>${tilesB()}${pro}`;
     if (S.look === '3') return `${top}${h}<div class="house"><div class="roof"></div><div class="rooms">${['bath', 'bed', 'kit', 'liv'].map(r => `<button class="room" data-a="room" data-v="${r}">${ic(ROOMS[r].ic)}<span>${t('r_' + r)}</span></button>`).join('')}</div><button class="room yard" data-a="room" data-v="yard">${ic('garden')}<span>${t('r_yard')}</span></button></div>${allB()}${say}${pro}`;
-    return `${top}${h}<input type="text" id="find" autocomplete="off" aria-label="${t('find_ph')}" placeholder="${t('find_ph')}"><p id="nofind" role="status" style="margin:0"></p>${tilesB()}${say}${pro}`;
+    return `${top}${h}<input type="text" id="find" autocomplete="off" aria-label="${t('find_ph')}" placeholder="${t('find_ph')}">${micB('find')}<p id="nofind" role="status" style="margin:0"></p>${tilesB()}${say}${pro}`;
   },
-  all: () => `${head('all_jobs')}<input type="text" id="find" autocomplete="off" aria-label="${t('find_ph')}" placeholder="${t('find_ph')}"><p id="nofind" role="status"></p>${tilesB()}`,
+  all: () => `${head('all_jobs')}<input type="text" id="find" autocomplete="off" aria-label="${t('find_ph')}" placeholder="${t('find_ph')}">${micB('find')}<p id="nofind" role="status"></p>${tilesB()}`,
   room(r) { if (!ROOMS[r]) return P.home(); return `${backB()}<div class="qh"><h1>${t('r_' + r)}</h1></div><p>${t('q_what')}</p><div class="tiles">${ROOMS[r].c.map(c => catTile(c, `data-room="${r}"`)).join('')}</div>`; },
   say: () => `${head('say_h')}<div class="field"><textarea id="say" aria-label="${t('say_h')}" placeholder="${t('say_ph')}"></textarea></div>${micB('say')}<button class="btn main" data-a="saynext">${t('next')}${ic('next')}</button>`,
   // Сайт показывает, как понял человека: его слова и правильное название
@@ -279,40 +284,40 @@ const P = {
     let act = '';
     if (r.status === 'chosen') act = `<button class="btn main" data-a="done" data-r="${r.id}">${ic('ok')}${t('mark_done')}</button>`;
     if (open || r.status === 'chosen') act += `<button class="btn" data-a="cancel" data-r="${r.id}">${ic('x')}${t('cancel')}</button>`;
-    if (r.status === 'done') act = `<div class="card"><h2>${t('review_h')}</h2><div class="stars">${[1, 2, 3, 4, 5].map(star).join('')}</div><textarea id="review" aria-label="${t('review_ph')}" placeholder="${t('review_ph')}"></textarea><button class="btn main" style="margin-top:12px" data-a="review" data-r="${r.id}">${ic('send')}${t('review_send')}</button></div>`;
+    if (r.status === 'done') act = `<div class="card"><h2>${t('review_h')}</h2><div class="stars">${[1, 2, 3, 4, 5].map(star).join('')}</div><textarea id="review" aria-label="${t('review_ph')}" placeholder="${t('review_ph')}"></textarea>${micB('review')}<button class="btn main" style="margin-top:12px" data-a="review" data-r="${r.id}">${ic('send')}${t('review_send')}</button></div>`;
     if (r.review) act = `<div class="card"><h2>${t('review_yours')}</h2><p>${t('stars', { n: r.review.n })}</p><p>${esc(r.review.text)}</p></div>`;
-    return `${backB('#/reqs')}<div class="top"><h1>${title(r)}</h1><span class="tag">${t('s_' + r.status)}</span></div>${r.pb ? `<p class="mut">${t('c_' + r.cat)}</p>` : ''}<div class="card">${r.text ? `<p class="mut">${t('u_said')}</p><p class="big">«${esc(r.text)}»</p>` : ''}${ans}<p class="mut">${esc(r.addr.label)}${whenTxt(r) ? ' · ' + whenTxt(r) : ''}${r.budget ? ' · ' + esc(r.budget) + ' €' : ''}</p>${r.photos.length ? `<div class="photos">${r.photos.map(p => `<figure><img src="${p}" alt="${t('photos')}"></figure>`).join('')}</div>` : ''}</div>
+    return `${backB('#/reqs')}<div class="top"><h1>${title(r)}</h1><span class="tag">${t('s_' + r.status)}</span></div>${r.pb ? `<p class="mut">${t('c_' + r.cat)}</p>` : ''}${r.to ? `<div class="hint">${t('ms_to', { n: esc(r.toName) })}${ON && open ? `<button class="btn" style="margin-top:8px" data-a="rpub" data-v="${r.id}">${ic('men')}${t('ms_toall')}</button>` : ''}</div>` : ''}<div class="card">${r.text ? `<p class="mut">${t('u_said')}</p><p class="big">«${esc(r.text)}»</p>` : ''}${ans}<p class="mut">${esc(r.addr.label)}${whenTxt(r) ? ' · ' + whenTxt(r) : ''}${r.budget ? ' · ' + esc(r.budget) + ' €' : ''}</p>${r.photos.length ? `<div class="photos">${r.photos.map(p => `<figure><img src="${p}" alt="${t('photos')}"></figure>`).join('')}</div>` : ''}</div>
       ${people ? `<h2 style="margin:20px 0 12px">${t(open ? 'who' : 's_chosen')}</h2>${people}` : open ? `<div class="hint">${t('wait_ans')}</div>` : ''}${act}`;
   },
   msgs() { const ids = Object.keys(S.chats).reverse(); return `<h1>${t('nav_msg')}</h1>${ids.length ? ids.map(id => { const c = S.chats[id]; return `<a class="plain card" href="#/chat/${id}"><div class="top"><h2>${esc(PEOPLE[c.pid].name) || t('pf_noname')}</h2>${c.fresh ? `<span class="tag new">${t('new_msg')}</span>` : exTag(PEOPLE[c.pid])}</div>${c.r ? `<p class="mut">${named(c.r)}</p>` : ''}<p class="mut">${c.msgs.length ? esc(view(c.msgs[c.msgs.length - 1], c).text) : ''}</p></a>`; }).join('') : `<p>${t('no_msg')}</p>`}`; },
   chat(id) {
     const c = S.chats[id]; if (!c) return P.msgs();
-    const u = PEOPLE[c.pid], q = amClient(c) ? ['p_when', 'p_price', 'p_ok'] : ['ask_' + (c.r ? c.r.cat : u.cat), 'p_when2', 'p_price2', 'p_ok'];
+    c.msgs.forEach(m => view(m, c)); const u = PEOPLE[c.pid], q = amClient(c) ? ['p_when', 'p_price', 'p_ok'] : ['ask_' + (c.r ? c.r.cat : u.cat), 'p_when2', 'p_price2', 'p_ok'];
     return `${backB(c.rid && amClient(c) ? '#/req/' + c.rid : '#/msgs')}<div class="top"><div><h1><a class="who" href="#/person/${c.pid}">${esc(u.name) || t('pf_noname')}</a></h1><p class="mut">${t('native_of')}: ${LANG_NAMES[u.native] || ''}</p></div>${exTag(u)}</div>${c.r ? `<a class="plain card" href="#/${amClient(c) ? 'req' : 'job'}/${c.rid}"><div class="top"><h2>${named(c.r)}</h2><span class="tag">${t('s_' + c.r.status)}</span></div>${c.r.addrTxt ? `<p>${ic('pin')}${esc(c.r.addrTxt)}</p>` : ''}</a>` : ''}
-      <button class="btn" role="switch" aria-checked="${c.auto}" data-a="auto" data-v="${id}">${ic('lang')}${t(c.auto ? 'auto_on' : 'auto_off')}</button><p class="mut">${t('chat_note')}</p>
+      <button class="btn" role="switch" aria-checked="${c.auto}" data-a="auto" data-v="${id}">${ic('lang')}${t(c.auto ? 'auto_on' : 'auto_off')}</button>${c.auto ? chatNeed(c) : ''}<p class="mut">${t('chat_note')}</p>
       <div class="chat" aria-live="polite">${c.msgs.map((m, i) => `<div class="m ${m.my ? 'my' : ''} ${m.wait ? 'wait' : ''}">${msgHtml(view(m, c), i)}</div>`).join('')}</div>
       <div class="chips">${q.map(k => `<button class="btn" data-a="quick" data-v="${k}">${t(k)}</button>`).join('')}</div>
-      <textarea id="msg" aria-label="${t('msg_ph')}" placeholder="${t('msg_ph')}"></textarea><div class="row" style="margin-top:12px">${micB('msg')}<button class="btn main" data-a="sendmsg">${ic('send')}${t('send')}</button></div>`;
+      <textarea id="msg" aria-label="${t('msg_ph')}" placeholder="${t('msg_ph')}"></textarea>${micB('msg')}<button class="btn main" data-a="sendmsg">${ic('send')}${t('send')}</button>`;
   },
   pro() {
     const a = S.pro.addr;
-    const list = orders().filter(u => !S.pro.cats.length || S.pro.cats.includes(u.cat) || u.cat === 'other').map(u => ({ u, d: dist(a, u) })).filter(x => S.pro.all || x.d == null || x.d <= S.pro.km).sort((x, y) => (x.d ?? 0) - (y.d ?? 0));
+    const list = orders().filter(u => u.personal || !S.pro.cats.length || S.pro.cats.includes(u.cat) || u.cat === 'other').map(u => ({ u, d: dist(a, u) })).filter(x => x.u.personal || S.pro.all || x.d == null || x.d <= S.pro.km).sort((x, y) => !!y.u.personal - !!x.u.personal || (x.d ?? 0) - (y.d ?? 0));
     const jobs = `<div class="card"><h2>${t('pro_jobs')}</h2><p>${S.pro.cats.length ? S.pro.cats.map(c => t('c_' + c)).join(', ') : t('pro_all')}</p><button class="btn" data-a="jobs" aria-expanded="${jobsOpen}">${ic('all')}${t('choose')}</button>${jobsOpen ? `<div class="opts">${ORDER.map(c => `<button class="opt" data-a="job" data-v="${c}" aria-pressed="${S.pro.cats.includes(c)}">${t('c_' + c)}</button>`).join('')}</div>` : ''}</div>`;
-    return `${sides('pro')}<div class="qh"><h1>${t('pro_h')}</h1>${hear(t('pro_h'))}</div>${jobs}<div class="card"><h2>${t('pro_place')}</h2>${addrBox(a, 'pro', t('pro_place'))}${a ? `<div class="opts"><button class="opt" data-a="all" data-v="1" aria-pressed="${S.pro.all}">${t('all_fr')}</button><button class="opt" data-a="all" data-v="" aria-pressed="${!S.pro.all}">${t('my_km')}</button></div>${S.pro.all ? '' : `<div class="field"><label>${t('km_l')}<input type="number" id="km" min="1" inputmode="numeric" value="${S.pro.km}"></label></div>`}` : `<p class="mut">${t('pro_place_need')}</p>`}</div>
-      <div id="prolist">${list.length ? list.map(({ u, d }) => `<div class="card"><div class="top"><div><h2>${title(u)}</h2><span class="mut">${t('c_' + u.cat)} · ${esc(u.city)}${d == null ? '' : ' · ' + t('km', { n: d })}</span></div>${exTag(u)}</div>${u.k || u.text ? `<p class="mut" style="margin-bottom:0">${t('client_said')}</p><div style="margin:4px 0 10px" class="m">${msgHtml(view({ k: u.k, text: u.text, lang: u.native }), u.id)}</div>` : ''}${u.real ? `<a class="btn main" href="#/job/${u.id}">${ic('list')}${t('see_job')}</a>` : `<button class="btn main" data-a="chat" data-v="${u.id}" data-r="">${ic('chat')}${t('answer')}</button>`}</div>`).join('') : `<p>${t('none_near')}</p>`}</div>`;
+    return `${brandTop()}${sides('pro')}<div class="qh"><h1>${t('pro_h')}</h1>${hear(t('pro_h'))}</div>${jobs}<div class="card"><h2>${t('pro_place')}</h2>${addrBox(a, 'pro', t('pro_place'))}${a ? `<div class="opts"><button class="opt" data-a="all" data-v="1" aria-pressed="${S.pro.all}">${t('all_fr')}</button><button class="opt" data-a="all" data-v="" aria-pressed="${!S.pro.all}">${t('my_km')}</button></div>${S.pro.all ? '' : `<div class="field"><label>${t('km_l')}<input type="number" id="km" min="1" inputmode="numeric" value="${S.pro.km}"></label></div>`}` : `<p class="mut">${t('pro_place_need')}</p>`}</div>
+      <div id="prolist">${list.length ? list.map(({ u, d }) => `<div class="card"><div class="top"><div><h2>${title(u)}</h2><span class="mut">${t('c_' + u.cat)} · ${esc(u.city)}${d == null ? '' : ' · ' + t('km', { n: d })}</span></div>${u.personal ? `<span class="tag new">${t('ms_forme')}</span>` : exTag(u)}</div>${u.k || u.text ? `<p class="mut" style="margin-bottom:0">${t('client_said')}</p><div style="margin:4px 0 10px" class="m">${msgHtml(view({ k: u.k, text: u.text, lang: u.lang || u.native }), u.id)}</div>` : ''}${u.real ? `<a class="btn main" href="#/job/${u.id}">${ic('list')}${t('see_job')}</a>` : `<button class="btn main" data-a="chat" data-v="${u.id}" data-r="">${ic('chat')}${t('answer')}</button>`}</div>`).join('') : `<p>${t('none_near')}</p>`}</div>`;
   },
   me() {
     const pick = (a, arr, skip) => `<div class="opts">${LANGS.filter(l => !skip || !skip.includes(l)).map(l => `<button class="opt" lang="${l}" data-a="${a}" data-v="${l}" aria-pressed="${arr.includes(l)}">${LANG_NAMES[l]}</button>`).join('')}</div>`;
     const f = S.prof;
-    return `${profCard(f)}<button class="btn" data-a="pfedit" aria-expanded="${pfOpen === 'edit'}">${ic('me')}${t('pf_edit')}</button>
-      ${pfOpen === 'edit' ? `<div class="card"><label><b>${t('pf_name')}</b><input type="text" maxlength="40" data-prof="name" value="${esc(f.name)}"></label><h2 style="margin-top:16px">${t('pf_addr')}</h2>${addrBox(f.addr, 'prof', t('pf_addr'))}<p class="mut">${t('pf_see')}</p><button class="btn" data-a="pfile" data-v="photo">${ic('cam')}${t('pf_photo')}</button></div>` : ''}
+    return `${profCard(f)}${meBar()}<button class="btn" data-a="pfedit" aria-expanded="${pfOpen === 'edit'}">${ic('me')}${t('pf_edit')}</button>
+      ${pfOpen === 'edit' ? `<div class="card"><label><b>${t('pf_name')}</b><input type="text" maxlength="40" data-prof="name" value="${esc(f.name)}"></label><label class="field" style="display:block"><b>${t('a_last')}</b><input type="text" maxlength="60" autocomplete="family-name" data-prof="last" value="${esc(f.last)}"></label><label><b>${t('a_tel')}</b><input type="tel" maxlength="30" autocomplete="tel" data-prof="tel" value="${esc(f.tel)}"></label><p class="mut" style="margin-top:8px">${t('a_hid')}</p><h2 style="margin-top:16px">${t('pf_addr')}</h2>${townBox(f.addr, 'prof', t('pf_addr'))}<p class="mut">${t('pf_see')}</p><button class="btn" data-a="pfile" data-v="photo">${ic('cam')}${t('pf_photo')}</button><h2 style="margin-top:16px">${t('kd_me')}</h2><div class="opts" style="grid-template-columns:1fr">${Object.keys(KINDS).map(k => `<button class="opt" data-a="kind" data-v="${k}" aria-pressed="${f.kind === k}">${t('kd_' + k)}</button>`).join('')}</div>${meMore()}</div>` : ''}
       <button class="btn" data-a="pfbg" aria-expanded="${pfOpen === 'bg'}">${ic('pic')}${t('pf_bg')}</button>
       ${pfOpen === 'bg' ? `<div class="card"><h2>${t('pf_gal')}</h2><div class="gal">${Object.keys(FONY).filter(k => FONY[k].ready).map(k => `<button data-a="bg" data-v="${k}" aria-pressed="${!(f.bg && f.bg.own) && k === (f.bg && f.bg.key || cityFon(f.addr))}"><img src="${fonUrl(k)}" alt=""><span>${fonName(k)}</span></button>`).join('')}</div><button class="btn" data-a="pfile" data-v="bg">${ic('cam')}${t('pf_own')}</button>${f.bg ? `<button class="btn main" data-a="bgback">${ic('back')}${t('pf_back')}</button>` : ''}</div>` : ''}<section class="q"><h2>${t('me_look')}</h2><div class="opts" style="grid-template-columns:1fr">${['1', '2', '3'].map(v => `<button class="opt" data-a="look" data-v="${v}" aria-pressed="${S.look === v}">${v}. ${t('v' + v)}</button>`).join('')}</div></section>
       <section class="q"><h2>${t('me_site')}</h2>${pick('sitelang', [S.lang])}</section><section class="q"><h2>${t('me_native')}</h2>${pick('native', [S.native])}</section>
       <section class="q"><h2>${t('me_fluent')}</h2>${pick('fluent', S.fluent, [S.native])}</section><section class="q"><h2>${t('me_learn')}</h2>${pick('learning', S.learning, [S.native])}</section>
-      <section class="q"><a class="btn" href="#/how">${ic('ok')}${t('how')}</a><a class="btn" href="#/contact">${ic('chat')}${t('contact')}</a><a class="btn" href="#/data">${ic('lock')}${t('data_h')}</a><a class="btn" href="#/legal">${ic('list')}${t('legal')}</a>${leave()}</section>`;
+      <section class="q"><a class="btn" href="#/how">${ic('ok')}${t('how')}</a><a class="btn" href="#/contact">${ic('chat')}${t('contact')}</a><a class="btn" href="#/data">${ic('lock')}${t('data_h')}</a><a class="btn" href="#/terms">${ic('list')}${t('tr_h')}</a><a class="btn" href="#/legal">${ic('list')}${t('legal')}</a>${leave()}</section>`;
   },
-  person(id) { const u = PEOPLE[id]; if (!u) return P.home(); return `<button class="btn auto" data-a="goback" style="display:inline-flex">${ic('back')}${t('back')}</button>${profCard({ name: u.name, addr: u.city ? u : null, photo: u.photo })}<p>${exTag(u)}</p><p>${t('native_of')}: <b>${LANG_NAMES[u.native] || ''}</b></p>${u.fluent && u.fluent.length ? `<p>${t('speaks')}: <b>${langsOf({ fluent: u.fluent })}</b></p>` : ''}`; },
+  person(id) { const u = PEOPLE[id]; if (!u) return P.home(); return `<button class="btn auto" data-a="goback" style="display:inline-flex">${ic('back')}${t('back')}</button>${profCard({ name: u.name, addr: u.city ? u : null, photo: u.photo })}<p>${exTag(u)}${kindTag(u.kind)}</p>${u.city ? `<h2>${t('tw_from')}</h2>${mapBox(u)}` : ''}<p>${t('native_of')}: <b>${LANG_NAMES[u.native] || ''}</b></p>${u.fluent && u.fluent.length ? `<p>${t('speaks')}: <b>${langsOf({ fluent: u.fluent })}</b></p>` : ''}`; },
   contact: () => `${head('contact')}<p>${t('ct_p')}</p><div class="opts">${['bad', 'idea', 'ask', 'good'].map(k => `<button class="opt" data-a="ctype" data-v="${k}" aria-pressed="${ctype === k}">${t('ct_' + k)}</button>`).join('')}</div>
     <div class="field"><textarea id="ctext" aria-label="${t('ct_ph')}" placeholder="${t('ct_ph')}"></textarea></div>${micB('ctext')}<button class="btn main" data-a="csend">${ic('send')}${t('send')}</button>${SITE_MAIL ? `<p class="mut">${t('ct_mail')} <a href="mailto:${esc(SITE_MAIL)}">${esc(SITE_MAIL)}</a></p>` : `<div class="hint">${t('ct_soon')}</div>`}`,
   how: () => `${head('how')}<ol class="steps">${[1, 2, 3, 4].map(n => `<li><span>${t('how' + n)}</span></li>`).join('')}</ol><a class="btn main" href="#/home">${ic('home')}${t('nav_home')}</a>`,
@@ -327,10 +332,11 @@ function render() {
   const act = same && document.activeElement && document.activeElement.dataset ? { ...document.activeElement.dataset } : null;
   document.documentElement.lang = S.lang;
   document.documentElement.dataset.look = S.look;
+  document.body.classList.toggle('first', r === 'lang' || r === 'join'); // первая страница: фон на весь экран, без нижнего меню
   $('#bar').textContent = t('test_bar');
   $('#app').innerHTML = P[r](arg);
-  const cur = { home: 'home', say: 'home', under: 'home', cat: 'home', cart: 'home', new: 'home', room: 'home', all: 'home', reqs: 'reqs', req: 'reqs', msgs: 'msgs', chat: 'msgs', me: 'me', contact: 'me', data: 'me', person: 'msgs', pro: 'home', job: 'home' }[r];
-  $('#nav').innerHTML = S.lang ? [['home', 'home', 'nav_home'], ['reqs', 'list', 'nav_req'], ['msgs', 'chat', 'nav_msg'], ['me', 'me', 'nav_me']].map(([h, i, k]) => `<a href="#/${h === 'home' && S.pro.on ? 'pro' : h}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i)}<span>${t(k)}</span>${badge(h)}</a>`).join('') : '';
+  const cur = { home: 'home', say: 'home', under: 'home', cat: 'home', cart: 'home', new: 'home', room: 'home', all: 'home', reqs: 'reqs', req: 'reqs', msgs: 'msgs', chat: 'msgs', me: 'me', contact: 'me', data: 'me', person: 'masters', masters: 'masters', pro: 'home', job: 'home' }[r];
+  $('#nav').innerHTML = S.lang ? [['home', 'home', 'nav_home'], ['masters', 'men', 'nav_men'], ['reqs', 'list', 'nav_req'], ['msgs', 'chat', 'nav_msg'], ['me', 'me', 'nav_me']].map(([h, i, k]) => `<a href="#/${h === 'home' && S.pro.on ? 'pro' : h}" ${cur === h ? 'aria-current="page"' : ''}>${ic(i)}<span>${t(k)}</span>${badge(h)}</a>`).join('') : '';
   if (same) {
     scrollTo(0, y);
     if (act && act.a) { const b = [...document.querySelectorAll('#app [data-a]')].find(e => e.dataset.a === act.a && e.dataset.q === act.q && e.dataset.v === act.v); if (b) b.focus({ preventScroll: true }); }
@@ -353,37 +359,82 @@ function say(text) {
   if (!('speechSynthesis' in window)) return toast(t('no_voice'));
   speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = VOICE[S.lang]; speechSynthesis.speak(u);
 }
-function listen(id, done, fresh) {
-  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!R) { toast(t('no_mic')); const f = document.getElementById(id); if (f) f.focus(); return; }
-  let got = false; const big = on => { const b = $('.bigmic'); if (b) { b.classList.toggle('on', on); b.lastElementChild.textContent = t(on ? 'h_hear' : 'h_say'); } };
-  const rec = new R(); rec.lang = VOICE[S.lang];
-  rec.onresult = e => { got = true; const f = document.getElementById(id); if (!f) return; f.value = ((fresh ? '' : f.value + ' ') + e.results[0][0].transcript).trim(); f.dispatchEvent(new Event('input', { bubbles: true })); };
-  rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') toast(t('no_mic')); };
-  rec.onend = () => { big(false); if (got && done) done(); };
-  try { rec.start(); big(true); toast(t('speaking')); } catch (e) { toast(t('no_mic')); }
-}
 const GEO = 'https://data.geopf.fr/geocodage/';
 const toAddr = f => ({ label: f.properties.label, city: f.properties.city || f.properties.label, dep: f.properties.depcode || (f.properties.context || '').split(',')[0].trim(), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
-const setAddr = (kind, a) => { if (kind === 'pro') S.pro.addr = a; else if (kind === 'prof') S.prof.addr = a; else if (kind === 'cart') S.cartAddr = a; else S.draft.addr = a; save(); };
+const setAddr = (kind, a) => { if (kind === 'pro') S.pro.addr = a; else if (kind === 'prof') S.prof.addr = a; else if (kind === 'join') CL.addr = a; else if (kind === 'cart') S.cartAddr = a; else S.draft.addr = a; save(); };
+// Город вместо точного адреса: точка в центре города
+const toTown = f => { const p = f.properties; return { label: `${p.postcode} ${p.city}`, city: p.city, zip: p.postcode || '', dep: p.depcode || (p.context || '').split(',')[0].trim(), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], town: 1 }; };
+const towns = async (q, more = '') => ((await (await fetch(`${GEO}search?limit=5&type=municipality&q=${encodeURIComponent(q)}${more}`)).json()).features || []).map(toTown);
+// Человек написал город, но не нажал на список: берём точное совпадение. Служба не отвечает: верим написанному «83120 Sainte-Maxime»
+async function townOf(s) {
+  s = String(s || '').trim(); const zip = (s.match(/\b\d{5}\b/) || [''])[0], name = s.replace(zip, '').replace(/[(),]/g, ' ').trim(); if (s.length < 2) return null;
+  try { const l = (await towns(name || zip)).concat(name && zip ? await towns(zip) : []), ok = l.filter(x => (!zip || x.zip === zip) && (!name || plain(x.city) === plain(name))); return ok.length && (name || ok.length === 1) ? ok[0] : null; }
+  catch (e) { return zip && name ? { label: `${zip} ${name}`, city: name, zip, dep: /^9[78]/.test(zip) ? zip.slice(0, 3) : zip.slice(0, 2), lat: null, lon: null, town: 1 } : null; }
+}
+// Карта города: смайлик в центре и граница города или села. Карта IGN и границы geo.api.gouv.fr государственные, без ключа
+const SMILE = '<circle cx="20" cy="20" r="18" fill="#FFD84D" stroke="#fff" stroke-width="2.500"/><circle cx="13.500" cy="17" r="2.600" fill="#1B2559"/><circle cx="26.500" cy="17" r="2.600" fill="#1B2559"/><path d="M11 24c4 7 14 7 18 0" fill="none" stroke="#1B2559" stroke-width="2.800" stroke-linecap="round"/>';
+const CONT = {}, MAP_H = 280, px = (lon, lat, z) => { const n = 256 * 2 ** z, r = lat * Math.PI / 180; return [(lon + 180) / 360 * n, (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n]; };
+function mapIn(u, rings) {
+  let z = 12, [x, y] = px(u.lon, u.lat, z), brd = ''; const [h, w] = [MAP_H / 2, 304];
+  if (rings) { // масштаб такой, чтобы вся граница поместилась даже на телефоне
+    const all = rings.flat(), lo = all.map(p => p[0]), la = all.map(p => p[1]), box = q => { const a = px(Math.min(...lo), Math.max(...la), q), b = px(Math.max(...lo), Math.min(...la), q); return [a[0], a[1], b[0], b[1]]; };
+    for (z = 14; z > 7; z--) { const b = box(z); if (b[2] - b[0] <= 300 && b[3] - b[1] <= MAP_H - 24) break; }
+    const b = box(z); x = (b[0] + b[2]) / 2; y = (b[1] + b[3]) / 2;
+    const d = rings.map(r => { let last = ''; return 'M' + r.map(p => { const q = px(p[0], p[1], z); return `${Math.round(q[0] - x + w)} ${Math.round(q[1] - y + h)}`; }).filter(q => q !== last && (last = q)).join('L') + 'Z'; }).join('');
+    brd = `<svg class="brd" viewBox="0 0 ${2 * w} ${MAP_H}" aria-hidden="true"><path d="${d}" fill="rgba(234,67,53,.07)" fill-rule="evenodd" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#EA4335" stroke-width="2.500" stroke-dasharray="7 5" stroke-linejoin="round"/></svg>`;
+  }
+  const im = [], m = px(u.lon, u.lat, z);
+  for (let i = Math.floor((x - w) / 256); i <= Math.floor((x + w) / 256); i++) for (let k = Math.floor((y - h) / 256); k <= Math.floor((y + h) / 256); k++) im.push(`<img alt="" src="https://data.geopf.fr/wmts?SERVICE=WMTS&amp;REQUEST=GetTile&amp;VERSION=1.0.0&amp;LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&amp;STYLE=normal&amp;FORMAT=image/png&amp;TILEMATRIXSET=PM&amp;TILEMATRIX=${z}&amp;TILEROW=${k}&amp;TILECOL=${i}" style="left:calc(50% + ${Math.round(i * 256 - x)}px);top:${Math.round(h + k * 256 - y)}px">`);
+  return `${im.join('')}${brd}<svg class="man" style="left:calc(50% + ${Math.round(m[0] - x - 12)}px);top:${Math.round(m[1] - y + h - 36)}px" viewBox="0 0 40 40" aria-hidden="true">${SMILE}</svg><small>© IGN</small>`;
+}
+async function border(u, key) { // граница приходит чуть позже карты. Не пришла: карта остаётся без неё
+  if (key in CONT) return; CONT[key] = null;
+  try {
+    const l = await (await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(u.city)}${u.dep ? '&codeDepartement=' + encodeURIComponent(u.dep) : ''}&fields=nom,contour&limit=10`)).json(), f = l.find(x => plain(x.nom) === plain(u.city)); if (!f) return;
+    CONT[key] = f.contour.type === 'Polygon' ? f.contour.coordinates : f.contour.coordinates.flat();
+    if (GM[key]) gBorder(key); drawMaps(key);
+  } catch (e) { delete CONT[key]; }
+}
+// Карта Google: одна на город, при обновлении страницы переставляем готовую, чтобы не тратить показы
+const GM = {}, MU = {}; let gState = GOOGLE_KEY ? 0 : 3; // 0 не начали, 1 грузится, 2 готова, 3 её нет: показываем IGN
+window.gm_authFailure = () => { gState = 3; drawMaps(); }; window.gReady = () => { if (gState === 1) gState = 2; drawMaps(); };
+function gLoad() { if (gState) return; gState = 1; const ce = console.error; console.error = (...x) => { ce.apply(console, x); if (/^Google Maps JavaScript API error/.test(x[0])) setTimeout(window.gm_authFailure); }; /* неверный ключ или кончились показы */ const s = document.createElement('script'); s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_KEY)}&language=${S.lang}&region=FR&loading=async&callback=gReady`; s.onerror = window.gm_authFailure; document.head.append(s); setTimeout(() => { if (gState === 1) window.gm_authFailure(); }, 12000); }
+function gBorder(key) { // граница красным пунктиром
+  const { map } = GM[key], G = google.maps, b = new G.LatLngBounds(), ways = CONT[key].map(r => r.map(p => { const q = { lat: p[1], lng: p[0] }; b.extend(q); return q; }));
+  new G.Polygon({ map, paths: ways, strokeWeight: 0, fillColor: '#EA4335', fillOpacity: .07, clickable: false });
+  ways.forEach(path => new G.Polyline({ map, path, strokeOpacity: 0, clickable: false, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: '#EA4335', strokeWeight: 2.5, scale: 2 }, offset: '0', repeat: '9px' }] })); map.fitBounds(b, 12);
+}
+function gMap(u, key) {
+  if (GM[key]) return GM[key].el; const el = document.createElement('div'), c = { lat: u.lat, lng: u.lon }, G = google.maps; el.className = 'gmap';
+  const map = new G.Map(el, { center: c, zoom: 12, disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: 'cooperative' }); GM[key] = { el, map };
+  new G.Marker({ map, position: c, clickable: false, icon: { url: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 40 40">${SMILE}</svg>`), anchor: new G.Point(12, 36) } });
+  if (CONT[key]) gBorder(key); return el;
+}
+function drawMaps(only) { document.querySelectorAll('.map').forEach(e => { const k = e.dataset.k, u = MU[k]; if (!u || only && k !== only) return; if (gState === 2) { const el = gMap(u, k); if (el.parentNode !== e) e.replaceChildren(el); } else if (gState === 3) e.innerHTML = mapIn(u, CONT[k]); }); }
+function mapBox(u) {
+  if (!u || !u.city) return ''; const cap = `<p class="mapcap">${ic('pin')}<b>${esc(u.city)}${u.zip ? ', ' + esc(u.zip) : u.dep ? ` (${esc(u.dep)})` : ''}</b></p>`; if (typeof u.lat !== 'number' || typeof u.lon !== 'number') return cap;
+  const key = `${u.dep || ''}|${u.city}`; MU[key] = u; border(u, key); gLoad(); if (gState < 3) setTimeout(drawMaps, 0, key);
+  return `${cap}<div class="map" data-k="${esc(key)}" role="img" aria-label="${t('tw_map')}: ${esc(u.city)}">${gState === 3 ? mapIn(u, CONT[key]) : ''}</div>`;
+}
+const kindTag = k => k && KINDS[k] ? `<span class="tag">${t('kd_' + k)}</span>` : '';
 let addrT, addrN = 0, found = [];
 function searchAddr(el) {
   clearTimeout(addrT); const n = ++addrN, q = el.value.trim(), box = $('#sugg');
   if (q.length < 3) { box.innerHTML = ''; return; }
   addrT = setTimeout(async () => {
     try {
-      const j = await (await fetch(`${GEO}search?limit=5&q=${encodeURIComponent(q)}`)).json();
+      const town = el.dataset.town, l = town ? await towns(q) : ((await (await fetch(`${GEO}search?limit=5&q=${encodeURIComponent(q)}`)).json()).features || []).map(toAddr);
       if (n !== addrN || !$('#sugg')) return;
-      found = (j.features || []).map(toAddr);
-      $('#sugg').innerHTML = found.length ? `<ul class="sugg">${found.map((a, i) => `<li><button data-a="addr" data-v="${i}" data-kind="${el.dataset.kind}">${esc(a.label)}</button></li>`).join('')}</ul>` : `<p class="mut">${t('addr_none')}</p>`;
+      found = l;
+      $('#sugg').innerHTML = found.length ? `<ul class="sugg">${found.map((a, i) => `<li><button data-a="addr" data-v="${i}" data-kind="${el.dataset.kind}">${esc(a.label)}</button></li>`).join('')}</ul>` : `<p class="mut">${t(el.dataset.town ? 'tw_none' : 'addr_none')}</p>`;
     } catch (e) { if (n === addrN) toast(t('addr_fail')); }
   }, 350);
 }
-function whereAmI(kind) {
+function whereAmI(kind, town) {
   if (!navigator.geolocation) return toast(t('geo_fail'));
   navigator.geolocation.getCurrentPosition(async p => {
-    try { const j = await (await fetch(`${GEO}reverse?limit=1&lon=${p.coords.longitude}&lat=${p.coords.latitude}`)).json(); if (!j.features.length) throw 0; setAddr(kind, toAddr(j.features[0])); render(); } catch (e) { toast(t('geo_fail')); }
-  }, () => toast(t('geo_fail')), { timeout: 10000 });
+    try { const j = await (await fetch(`${GEO}reverse?limit=1&lon=${p.coords.longitude}&lat=${p.coords.latitude}`)).json(); if (!j.features.length) throw 0; const p0 = j.features[0].properties, a = town ? (await towns(p0.city, p0.citycode ? '&citycode=' + p0.citycode : ''))[0] : toAddr(j.features[0]); if (!a) throw 0; setAddr(kind, a); render(); } catch (e) { toast(t('geo_fail')); }
+  }, () => toast(t('geo_fail')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); // приблизительного места хватает
 }
 // Фото уменьшается и пересохраняется: координаты съёмки при этом пропадают
 async function shrink(file, max = 800) {
@@ -452,7 +503,7 @@ const A = {
   photo: () => $('#file').click(),
   delphoto: v => { S.draft.photos.splice(+v, 1); save(); render(); },
   addr: (v, b) => { setAddr(b.dataset.kind, found[v]); render(); },
-  geo: v => whereAmI(v),
+  geo: (v, b) => whereAmI(v, b.dataset.town),
   step: v => {
     const d = S.draft, q = stepsOf(d)[d.step].q;
     if (v === '1' && gasIn(d)) return go('#/gas');
@@ -476,10 +527,10 @@ const A = {
   star: v => { stars = +v; document.querySelectorAll('.stars button').forEach((e, i) => e.classList.toggle('on', i < stars)); },
   review: async (v, b) => { if (!stars) return toast(t('review_err')); if (await setReq(req(b), 'review', null, { n: stars, text: $('#review').value.trim() })) { stars = 0; render(); } },
   chat: (v, b) => go('#/chat/' + openChat(v, b.dataset.r)),
-  auto: v => { S.chats[v].auto = !S.chats[v].auto; save(); render(); },
+  auto: v => { const c = S.chats[v]; c.auto = !c.auto; S.noauto = { ...S.noauto, [v]: c.auto ? 0 : 1 }; save(); render(); },
   orig: v => { const e = document.getElementById('o' + v); e.hidden = !e.hidden; },
   quick: v => post(location.hash.split('/')[2], { k: v }),
-  sendmsg: () => { const f = $('#msg'), s = f.value.trim(); if (!s) return f.focus(); post(location.hash.split('/')[2], { text: s }); },
+  sendmsg: () => { const f = $('#msg'), s = f.value.trim(); if (!s) return f.focus(); stopRec(); f.value = ''; post(location.hash.split('/')[2], { text: s }); },
   ctype: v => { ctype = v; const x = $('#ctext').value; render(); $('#ctext').value = x; },
   csend: () => {
     const x = $('#ctext').value.trim(); if (!x) { toast(t('ct_err')); return $('#ctext').focus(); }
@@ -488,6 +539,7 @@ const A = {
   },
   goback: () => { if (history.length > 1) history.back(); else go('#/home'); },
   pfedit: () => { pfOpen = pfOpen === 'edit' ? '' : 'edit'; render(); },
+  kind: v => { S.prof.kind = v; save(); render(); },
   pfbg: () => { pfOpen = pfOpen === 'bg' ? '' : 'bg'; render(); },
   pfile: v => { pfKind = v; $('#pfile').click(); },
   bg: v => { S.prof.bg = { key: v }; save(); render(); },
@@ -500,16 +552,16 @@ const A = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => {
   const f = e.target;
-  if (f.dataset.prof) { S.prof[f.dataset.prof] = f.value; save(); const h = $('.pinfo h1'); if (h) h.textContent = f.value.trim() || t('pf_noname'); }
+  if (f.dataset.prof) { S.prof[f.dataset.prof] = f.value; save(); const h = f.dataset.prof === 'name' && $('.pinfo h1'); if (h) h.textContent = f.value.trim() || t('pf_noname'); }
   if (f.dataset.ans && S.draft) { S.draft.ans[f.dataset.ans] = f.value; save(); }
   if (f.id === 'find') filterCats(f.value);
   if (f.dataset.f && S.draft) { S.draft[f.dataset.f] = f.value; save(); }
-  if (f.id === 'addr') { if (f.dataset.kind === 'draft' || f.dataset.kind === 'cart') setAddr(f.dataset.kind, null); const p = document.querySelector('.picked'); if (p) p.remove(); searchAddr(f); }
+  if (f.id === 'addr') { if (['draft', 'cart', 'join'].includes(f.dataset.kind)) setAddr(f.dataset.kind, null); const p = document.querySelector('.picked'); if (p) p.remove(); const i = document.querySelector('.tpic'); if (i) i.remove(); searchAddr(f); }
 });
 document.addEventListener('change', async e => {
   if (e.target.id === 'km') { S.pro.km = Math.max(1, +e.target.value || 1); save(); render(); }
   if (e.target.id === 'pfile') {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (pfKind === 'work') return addWork(f);
     const old = JSON.stringify(S.prof), isBg = pfKind === 'bg';
     try { const d = await shrink(f, isBg ? 1200 : 400); if (isBg) S.prof.bg = { own: d }; else S.prof.photo = d; } catch (x) { return toast(t('pf_bad')); }
     if (!save()) S.prof = JSON.parse(old); render();

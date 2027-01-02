@@ -6,3 +6,5 @@ const OWNER_NAME = 'Sergiu';
 // Секретный ключ (sb_secret_... или service_role) сюда не вставлять никогда.
 const SB_URL = 'https://xehixufltbaooxdiymdo.supabase.co';
 const SB_KEY = 'sb_publishable_0q_ABJd4u4lEfT--eO7Sog_HrTZbVv5';
+// Ключ Google Карт (Maps JavaScript API). Его видно всем, поэтому в Google ограничьте его адресом сайта. Пусто: карта государственная, IGN.
+const GOOGLE_KEY = '';
